@@ -1,6 +1,6 @@
 # Manual do Tellus Sistema
 
-**TerraSol Tec**  
+**Tellus Sistema**  
 Montagem e apresentação: **Victor Casali**
 
 Este manual é para quem usa o Tellus Sistema no dia a dia da loja. Explica como abrir o programa, registrar produtos, controlar o estoque, fazer vendas, consultar resultados e proteger os dados. Não é necessário saber programação.
