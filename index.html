@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#56642a">
+    <meta name="description" content="Painel de gestão da sua loja.">
+    <title>Raiz &amp; Loja | Gestão</title>
+    <link rel="stylesheet" href="css/style.css">
+    <script src="js/database.js" defer></script>
+    <script src="js/product-service.js" defer></script>
+    <script src="js/inventory-service.js" defer></script>
+    <script src="js/sales-service.js" defer></script>
+    <script src="js/products.js" defer></script>
+    <script src="js/inventory.js" defer></script>
+    <script src="js/sales.js" defer></script>
+    <script src="js/app.js" defer></script>
+</head>
+<body>    <a class="skip-link" href="#main-content">Pular para o conteúdo</a>
+
+    <div class="app-shell">
+        <aside class="sidebar" id="sidebar" aria-label="Menu principal">
+            <a class="brand" href="#" aria-label="Raiz & Loja, início" data-page-link="dashboard">
+                <span class="brand-mark" aria-hidden="true">
+                    <img class="brand-logo" src="img/Logo_Oficial_FundoEscurecido.png" alt="">
+                </span>
+                <span class="brand-copy">
+                    <strong>Caminhos da Cigana</strong>
+                    <small>GESTÃO SIMPLES</small>
+                </span>
+            </a>
+
+            <div class="sidebar-label">MENU PRINCIPAL</div>
+            <nav class="primary-nav" aria-label="Navegação">
+                <button class="nav-link is-active" type="button" data-page="dashboard" aria-current="page">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="5" rx="1.5"/><rect x="13.5" y="11.5" width="7" height="9" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/></svg>
+                    <span>Dashboard</span>
+                </button>
+                <button class="nav-link" type="button" data-page="produtos">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 8.5 4.5v9L12 21l-8.5-4.5v-9L12 3Z"/><path d="m3.8 7.7 8.2 4.5 8.2-4.5M12 12.2V21"/></svg>
+                    <span>Produtos</span>
+                </button>
+                <button class="nav-link" type="button" data-page="estoque">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7.5 12 3l8 4.5v9L12 21l-8-4.5v-9Z"/><path d="m4.3 7.7 7.7 4.4 7.7-4.4M12 12v9"/><path d="m8 5.2 8 4.6"/></svg>
+                    <span>Estoque</span>
+                </button>
+                <button class="nav-link" type="button" data-page="vendas">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h2l2.1 10.1a2 2 0 0 0 2 1.6h7.8a2 2 0 0 0 1.9-1.4L21 9H7"/><circle cx="10" cy="20" r="1.3"/><circle cx="18" cy="20" r="1.3"/></svg>
+                    <span>Vendas</span>
+                </button>
+                <button class="nav-link" type="button" data-page="financeiro">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 9h18m-5 5h2"/></svg>
+                    <span>Financeiro</span>
+                </button>
+                <button class="nav-link" type="button" data-page="relatorios">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10m5 10V4m6 16v-7m5 7V7"/></svg>
+                    <span>Relatórios</span>
+                </button>
+                <button class="nav-link" type="button" data-page="configuracoes">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1 1.1.9-1.5 2.6-1.4-.5a7.8 7.8 0 0 1-1.5.9l-.2 1.5h-3l-.2-1.5a7.8 7.8 0 0 1-1.5-.9l-1.4.5-1.5-2.6 1.1-.9A6.7 6.7 0 0 1 7.5 12c0-.5.1-1 .2-1.5l-1.1-.9 1.5-2.6 1.4.5a7.8 7.8 0 0 1 1.5-.9l.2-1.5h3l.2 1.5a7.8 7.8 0 0 1 1.5.9l1.4-.5 1.5 2.6-1.1.9c.1.5.2 1 .2 1.5s-.1 1-.2 1.5Z"/></svg>
+                    <span>Configurações</span>
+                </button>
+            </nav>
+
+            <div class="sidebar-footer">
+                <div class="offline-indicator"><span class="status-dot"></span> Disponível neste dispositivo</div>
+                <div class="profile">
+                    <span class="profile-avatar" aria-hidden="true">L</span>
+                    <span class="profile-copy"><strong>Minha loja</strong><small>Plano local</small></span>
+                    <span class="profile-more" aria-hidden="true">···</span>
+                </div>
+            </div>
+        </aside>
+
+        <button class="sidebar-backdrop" id="sidebar-backdrop" type="button" aria-label="Fechar menu"></button>
+
+        <main class="main-area" id="main-content">
+            <header class="topbar">
+                <button class="mobile-menu-button" id="menu-toggle" type="button" aria-label="Abrir menu" aria-controls="sidebar" aria-expanded="false">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+                </button>
+                <div class="breadcrumb"><span>Início</span><span class="breadcrumb-separator">/</span><strong id="breadcrumb-current">Dashboard</strong></div>
+                <div class="topbar-right">
+                    <span class="today-label" id="today-label"></span>
+                    <span class="topbar-avatar" aria-label="Perfil da loja">L</span>
+                </div>
+            </header>
+
+            <div class="page-content" id="page-content" aria-live="polite">
+                <section class="page-heading">
+                    <div>
+                        <p class="eyebrow">VISÃO GERAL</p>
+                        <h1>Dashboard</h1>
+                        <p class="page-description">Acompanhe os principais números da sua loja.</p>
+                    </div>
+                    <span class="heading-date" id="heading-date"></span>
+                </section>
+
+                <section class="welcome-banner" aria-label="Boas-vindas">
+                    <div class="welcome-copy">
+                        <span class="welcome-kicker">SEJA BEM-VINDO(A)</span>
+                        <h2>Um bom dia começa com tudo em ordem.</h2>
+                        <p>Este é o espaço para acompanhar a rotina da sua loja, com simplicidade.</p>
+                    </div>
+                    <span class="welcome-decoration" aria-hidden="true">
+                        <svg viewBox="0 0 120 120" fill="none"><path d="M60 101V49m0 34C38 83 26 72 26 50c22 0 34 11 34 33Zm0-17c0-22 12-34 34-34 0 22-12 34-34 34Z" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M38 101h44" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>
+                    </span>
+                </section>
+
+                <section class="stats-grid" aria-label="Resumo da loja">
+                    <article class="stat-card">
+                        <div class="stat-top"><span class="stat-label">Vendas de hoje</span><span class="stat-icon stat-icon-olive" aria-hidden="true">↗</span></div>
+                        <strong class="stat-value">R$ 0,00</strong>
+                        <span class="stat-note">Nenhuma venda registrada</span>
+                    </article>
+                    <article class="stat-card">
+                        <div class="stat-top"><span class="stat-label">Produtos cadastrados</span><span class="stat-icon stat-icon-gold" aria-hidden="true">◇</span></div>
+                        <strong class="stat-value">0</strong>
+                        <span class="stat-note">Seu catálogo começa aqui</span>
+                    </article>
+                    <article class="stat-card">
+                        <div class="stat-top"><span class="stat-label">Itens com estoque baixo</span><span class="stat-icon stat-icon-clay" aria-hidden="true">!</span></div>
+                        <strong class="stat-value">0</strong>
+                        <span class="stat-note">Tudo certo por enquanto</span>
+                    </article>
+                    <article class="stat-card">
+                        <div class="stat-top"><span class="stat-label">A receber</span><span class="stat-icon stat-icon-sand" aria-hidden="true">R$</span></div>
+                        <strong class="stat-value">R$ 0,00</strong>
+                        <span class="stat-note">Resumo financeiro</span>
+                    </article>
+                </section>
+
+                <section class="dashboard-grid">
+                    <article class="panel activity-panel">
+                        <div class="panel-heading">
+                            <div><h2>Atividade recente</h2><p>Movimentações da sua loja</p></div>
+                            <span class="panel-period">Hoje</span>
+                        </div>
+                        <div class="empty-state">
+                            <span class="empty-icon" aria-hidden="true">
+                                <svg viewBox="0 0 24 24"><path d="M5 4h14v16H5zM8 8h8M8 12h8m-8 4h5"/></svg>
+                            </span>
+                            <strong>Nenhuma atividade por aqui</strong>
+                            <span>Quando houver movimentações, elas aparecerão nesta área.</span>
+                        </div>
+                    </article>
+
+                    <article class="panel stock-panel">
+                        <div class="panel-heading">
+                            <div><h2>Atenção ao estoque</h2><p>Produtos que precisam de reposição</p></div>
+                            <span class="stock-count">0 itens</span>
+                        </div>
+                        <div class="stock-empty">
+                            <span class="stock-illustration" aria-hidden="true">
+                                <svg viewBox="0 0 48 48" fill="none"><path d="m24 5 17 9.5v19L24 43 7 33.5v-19L24 5Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="m7.5 15 16.5 9 16.5-9M24 24v19" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+                            </span>
+                            <strong>Seu estoque está tranquilo</strong>
+                            <span>Os alertas serão exibidos aqui quando você cadastrar produtos.</span>
+                        </div>
+                    </article>
+                </section>
+
+                <footer class="page-footer">Feito para simplificar o dia a dia da sua loja.</footer>
+            </div>
+        </main>
+    </div>
+</body>
+</html>
