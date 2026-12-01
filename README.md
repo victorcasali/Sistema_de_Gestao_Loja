@@ -1,59 +1,86 @@
-# Manual de uso — Raiz & Loja
+# Manual do Tellus Sistema
 
 **TerraSol Tec**  
 Montagem e apresentação: **Victor Casali**
 
-Este manual explica como abrir e usar o sistema da loja, o que cada módulo apresenta e como levar o projeto e os dados para outro computador.
+Este manual explica como abrir, usar, proteger e transferir o Tellus Sistema. Foi escrito para acompanhar a rotina de uma pequena loja e também pode servir de base para uma apresentação ou para gerar um PDF.
 
-## 1. Antes de começar
+> **Importante:** o sistema guarda os dados no navegador deste computador. Ele não sincroniza os registros com a internet nem com outros computadores. Faça cópias de segurança antes de limpar o navegador, mudar de computador ou reinstalar o Windows.
 
-O sistema foi preparado para uma loja pequena usar em um computador com Windows, mesmo sem internet. Ele usa o navegador para guardar os dados localmente.
+## 1. Para que serve
 
-- Use uma versão atual do Microsoft Edge ou do Google Chrome.
-- Não é necessário instalar extensões, bibliotecas ou programas para usar as telas.
-- Mantenha juntos o arquivo `index.html` e as pastas `css`, `js` e `img`.
-- Os dados ficam no navegador do computador onde foram cadastrados; eles não são gravados automaticamente na pasta do projeto nem sincronizados com outros computadores.
+O Tellus Sistema ajuda a organizar:
 
-## 2. Como abrir o sistema
+- o catálogo de produtos e suas variações;
+- as quantidades de cada variação em estoque;
+- as vendas e os vendedores responsáveis;
+- as despesas e os resultados estimados;
+- relatórios por período;
+- cópias de segurança em arquivo JSON.
 
-1. Abra a pasta do projeto.
-2. Dê dois cliques em `index.html` e escolha Edge ou Chrome, se o Windows perguntar.
-3. Use o menu lateral para entrar em Dashboard, Produtos, Estoque, Vendas, Financeiro, Relatórios ou Configurações.
+O sistema foi preparado para funcionar localmente no Windows, sem serviços externos e sem bibliotecas de interface. Os dados ficam no IndexedDB do navegador.
 
-O sistema e suas imagens estão nos arquivos locais, então as telas não precisam buscar conteúdo na internet. A primeira abertura cria o espaço local onde os dados serão guardados.
+## 2. Como abrir pela primeira vez
 
-## 3. Módulos
+1. Mantenha juntos `index.html` e as pastas `css`, `js` e `img`.
+2. Dê dois cliques em `index.html` e abra com uma versão atual do Microsoft Edge ou Google Chrome.
+3. Use o menu lateral para navegar entre Dashboard, Produtos, Estoque, Vendas, Financeiro, Relatórios e Configurações.
+4. Cadastre os produtos e o saldo inicial antes de começar a registrar vendas.
+5. Faça um primeiro backup depois de preparar o catálogo.
 
-### Dashboard
+Não é necessário instalar extensões ou conectar-se à internet para usar os módulos. Evite mover a pasta do projeto depois de começar a cadastrar dados. A forma como navegadores tratam páginas abertas diretamente por arquivo pode variar; se mover ou copiar a pasta, confira os dados e restaure um backup quando necessário.
 
-É o resumo da loja:
+## 3. Onde ficam os dados
 
-- **Vendas de hoje:** quantidade e valor das vendas concluídas na data atual.
-- **Faturamento do mês:** total final das vendas do mês, já com descontos.
-- **Despesas do mês:** despesas registradas no período; compras de mercadorias são apresentadas separadamente.
-- **Lucro bruto estimado:** faturamento menos o custo dos produtos vendidos.
-- **Vendas de hoje:** mostra até cinco vendas recentes.
-- **Atenção ao estoque:** lista as variações com quantidade igual ou inferior ao estoque mínimo.
+Os registros são guardados no IndexedDB do navegador e do perfil do Windows que abriu o sistema. Eles não ficam dentro do `README.md`, da pasta `img` nem de um arquivo de planilha.
 
-Quando ainda não existem registros, o painel mostra valores reais zerados e mensagens informando que não há vendas ou alertas. Ele não preenche os números com exemplos.
+Isso significa que:
 
-### Produtos
+- limpar os dados do navegador pode apagar os registros;
+- abrir em outro computador ou em outro perfil do navegador não transfere os dados;
+- uma cópia da pasta do projeto, sozinha, não inclui o banco local;
+- um backup JSON salvo fora do computador pode ser restaurado em outra instalação.
 
-Produtos representam os itens do catálogo. Cada produto tem nome, categoria e código; a descrição e a imagem são opcionais. O código precisa ser único.
+O sistema conserva identificadores internos antigos do banco e do formato JSON para continuar encontrando os dados já cadastrados e aceitar backups existentes. Esses nomes internos não são o nome mostrado na tela e **não devem ser renomeados**.
 
-Cada produto precisa ter ao menos uma variação. Uma variação pode representar, por exemplo, um tamanho ou uma cor, e tem nome, custo, preço de venda, quantidade, estoque mínimo e unidade de medida. O estoque de cada variação é separado.
+## 4. Dashboard
 
-Para criar ou editar um produto:
+O Dashboard é um resumo dos dados salvos:
 
-1. Abra **Produtos** e escolha a opção para adicionar ou editar.
-2. Preencha os campos obrigatórios e adicione pelo menos uma variação completa.
-3. Salve o formulário. Se algum campo estiver faltando ou inválido, o sistema informa o que precisa ser corrigido sem apagar o que foi preenchido.
+- **Vendas de hoje:** quantidade e faturamento das vendas feitas na data atual.
+- **Faturamento do mês:** total das vendas concluídas no mês, já considerando descontos.
+- **Despesas do mês:** despesas registradas; compras de mercadorias são apresentadas separadamente.
+- **Lucro bruto estimado:** faturamento menos o custo dos produtos que foram vendidos.
+- **Vendas de hoje:** lista algumas vendas recentes.
+- **Atenção ao estoque:** aponta variações no estoque mínimo ou abaixo dele.
 
-Não é necessário escolher uma imagem. Ela pode ser adicionada ou trocada depois, editando o produto. Para alterar a quantidade de um produto já cadastrado, use **Estoque**; assim a mudança também fica registrada no histórico. Produtos usados em vendas podem ser desativados, mas não são removidos definitivamente.
+Os valores são calculados com os registros locais. Quando ainda não há vendas, despesas ou alertas, o sistema informa isso em vez de inventar resultados.
 
-#### Importar produtos por JSON
+## 5. Produtos
 
-Em **Produtos**, use a opção de importar um arquivo JSON. Cada produto do arquivo precisa ter `name`, `category`, `code` e uma lista `variations`. Exemplo:
+Um produto é o cadastro geral do item. Ele tem nome, categoria e código; descrição e imagem são opcionais. O código de cada produto precisa ser único.
+
+Um produto deve ter pelo menos uma variação. Variações representam opções com estoques independentes, por exemplo, vela branca pequena e vela vermelha grande. Cada variação tem:
+
+- nome ou características;
+- custo de aquisição e preço de venda;
+- quantidade disponível e estoque mínimo;
+- unidade de medida.
+
+### Cadastrar ou editar
+
+1. Abra **Produtos** e escolha adicionar ou editar.
+2. Preencha os campos obrigatórios.
+3. Adicione e complete pelo menos uma variação.
+4. Salve. Se houver um campo inválido, leia a mensagem e corrija sem fechar o formulário.
+
+A imagem não é obrigatória: produtos sem foto continuam disponíveis para estoque e vendas. Uma imagem pode ser adicionada ou trocada depois. Produtos que já foram usados em vendas podem ser desativados; não são apagados definitivamente do histórico.
+
+Para mudar saldo, use **Estoque** em vez de alterar a quantidade diretamente no cadastro. Assim, a mudança fica explicada no histórico de movimentações.
+
+### Importar produtos por JSON
+
+Na tela de Produtos, a importação aceita uma lista de produtos com uma ou mais variações. Exemplo de estrutura:
 
 ```json
 [
@@ -76,106 +103,180 @@ Em **Produtos**, use a opção de importar um arquivo JSON. Cada produto do arqu
 ]
 ```
 
-O arquivo precisa ser JSON válido e cada produto precisa ter ao menos uma variação. A importação não traz imagens; elas podem ser adicionadas depois. Unidades aceitas incluem unidade (`un`), quilo (`kg`), grama (`g`), litro (`l`), mililitro (`ml`), pacote, caixa, par e metro (`m`).
+O exemplo é apenas um modelo para montar um arquivo; ele não é carregado automaticamente. Use JSON válido, valores numéricos não negativos e códigos únicos. Unidades disponíveis incluem `un`, `kg`, `g`, `l`, `ml`, `pacote`, `caixa`, `par` e `m`. A imagem pode ser incluída depois pela edição do produto.
 
-### Estoque
+## 6. Estoque
 
-O estoque é controlado por variação. Em **Estoque**, selecione o produto e a variação e registre uma movimentação:
+O estoque é controlado por variação. Selecione o produto e a variação corretos antes de registrar:
 
-- **Entrada de mercadoria:** soma a quantidade informada.
-- **Saída:** reduz a quantidade.
-- **Perda:** registra uma redução por perda ou dano.
-- **Ajuste de quantidade:** informa o novo saldo contado; sempre descreva o motivo.
+- **Entrada de mercadoria:** aumenta o saldo;
+- **Saída:** reduz o saldo;
+- **Perda:** registra uma redução por dano ou perda;
+- **Ajuste:** registra o saldo contado e o motivo da diferença.
 
-Informe a quantidade e o motivo da movimentação. Saídas, perdas e vendas não podem deixar o saldo negativo. O histórico mostra data, item, variação, tipo, quantidade/saldo e motivo. Ele é paginado, não apaga os registros automaticamente e inclui as baixas feitas pelas vendas.
+Toda movimentação tem data, produto, variação, quantidade e motivo. Saídas, perdas e vendas não podem deixar o saldo negativo. O histórico é paginado e não desaparece com o tempo; as baixas das vendas e as devoluções de estoque por cancelamento também ficam registradas nele.
 
-Os alertas aparecem quando o saldo de uma variação chega ao estoque mínimo ou fica abaixo dele.
+O alerta de reposição aparece quando a quantidade de uma variação chega ao estoque mínimo ou fica abaixo dele.
 
-### Vendas
+## 7. Vendas
 
-Uma venda pode ter vários produtos e variações. O sistema mostra a quantidade disponível, inicia com o preço cadastrado e calcula subtotal, desconto e total.
+Uma venda pode conter vários produtos e variações. O formulário permite conferir o saldo, a quantidade, o preço unitário e o desconto antes de confirmar. O cliente é opcional.
 
-Ao registrar:
+Para registrar:
 
-1. Selecione **Indiara**, **Pamela** ou **NegoDom** como funcionário responsável.
-2. Escolha a forma de pagamento e o canal (loja física, WhatsApp ou Instagram).
-3. Adicione os produtos/variações e informe quantidade, preço unitário e desconto.
-4. O cliente é opcional. Confira o total e confirme a venda.
+1. Selecione Indiara, Pamela ou NegoDom como vendedor.
+2. Escolha forma de pagamento e canal.
+3. Adicione os produtos, variações e quantidades.
+4. Confira subtotal, desconto e total.
+5. Confirme e aguarde a mensagem de conclusão.
 
-A seleção do funcionário é obrigatória. O nome fica salvo na venda, aparece no histórico e nos relatórios e acompanha as vendas exportadas para CSV. Registros antigos que não tenham essa informação aparecem como “Não informado”.
+A data e a hora são registradas automaticamente. A venda, os itens vendidos, a movimentação e a baixa no estoque são gravados juntos: se não houver estoque suficiente ou uma etapa falhar, o estoque não fica parcialmente alterado. O histórico mostra o vendedor, a situação da venda e é paginado.
 
-Ao confirmar, a venda, seus itens, o histórico de estoque e a baixa das quantidades são gravados juntos. Se não houver saldo suficiente ou algum passo falhar, a venda não deve deixar o estoque parcialmente alterado. O histórico de vendas é paginado.
+Registros antigos sem vendedor aparecem como “Não informado”. Se uma venda concluída tiver sido registrada incorretamente, escolha **Cancelar venda** no histórico, confirme a ação e informe o motivo. O sistema marca o registro original como cancelado e, na mesma operação, devolve as quantidades ao estoque e cria um movimento de estorno. Depois, registre uma nova venda com os dados corretos. O registro cancelado continua visível para consulta, mas não entra no faturamento, nos indicadores ou nos relatórios de vendas. Não é uma edição que apaga o registro original.
 
-### Financeiro
+## 8. Financeiro
 
-Escolha as datas inicial e final para consultar um período. Para registrar uma despesa, preencha data, descrição, categoria e valor.
+Escolha as datas do período para consultar receitas, custos e despesas.
 
-- **Faturamento:** total final das vendas concluídas, já descontados os descontos.
-- **Custo dos produtos vendidos:** soma da quantidade vendida multiplicada pelo custo de cada unidade.
+- **Faturamento:** total final das vendas, já descontados os descontos.
+- **Custo dos produtos vendidos:** soma do custo registrado para cada unidade vendida.
 - **Lucro bruto estimado:** faturamento menos o custo dos produtos vendidos.
-- **Despesas operacionais:** gastos da rotina da loja, como aluguel, energia ou transporte.
-- **Resultado operacional estimado:** lucro bruto menos despesas operacionais.
-- **Compra de mercadoria:** aparece separadamente como informação e não é subtraída novamente, evitando contar duas vezes um custo que já entra quando o produto é vendido.
+- **Despesas operacionais:** gastos de funcionamento, como aluguel, energia ou transporte.
+- **Resultado operacional estimado:** lucro bruto estimado menos despesas operacionais.
+- **Compra de mercadoria:** pode ser registrada como informação de compra, mas é separada das despesas operacionais para não descontar novamente o custo que entra quando a mercadoria é vendida.
 
-Exemplo: duas unidades custaram R$ 4,00 cada e foram vendidas a R$ 10,00 cada. Com R$ 2,00 de desconto, o faturamento é R$ 18,00; o custo é R$ 8,00; o lucro bruto estimado é R$ 10,00. Se houver R$ 5,00 de despesas operacionais, o resultado operacional estimado fica em R$ 5,00. Esses valores são estimativas de gestão, não substituem a contabilidade.
+### Exemplo simples
 
-O custo utilizado numa venda nova é guardado junto com os itens vendidos. Alterações posteriores no cadastro do produto não mudam esse custo histórico.
+Uma loja compra duas unidades por R$ 4,00 cada e vende as duas por R$ 10,00 cada, dando R$ 2,00 de desconto:
 
-### Relatórios
+- faturamento final: R$ 18,00;
+- custo das unidades vendidas: R$ 8,00;
+- lucro bruto estimado: R$ 10,00;
+- se as despesas operacionais forem R$ 5,00, o resultado operacional estimado será R$ 5,00.
 
-Escolha um período para consultar vendas, vendas por canal, produtos mais vendidos, despesas e movimentações de estoque. As datas escolhidas são aplicadas às tabelas do relatório. As listas maiores têm paginação.
+São valores para acompanhar a gestão da loja; não substituem a escrituração ou orientação contábil. O custo usado em uma venda fica guardado com os itens e não é alterado por mudanças futuras no cadastro do produto.
 
-O botão **Exportar vendas para CSV** gera um arquivo que pode ser aberto em planilhas. Ele inclui data, cliente, funcionário, canal, pagamento, subtotal, desconto e total. O botão fica indisponível quando não há vendas no período.
+## 9. Relatórios
 
-### Configurações e backups
+Defina uma data inicial e uma data final e escolha **Atualizar relatórios**. O filtro de período é aplicado às vendas, aos clientes, aos produtos, às despesas e às movimentações.
 
-Em **Configurações**, use **Exportar backup JSON** para salvar uma cópia dos produtos, variações, imagens, estoque, movimentações, vendas, itens vendidos e despesas.
+Os relatórios consideram apenas vendas concluídas; vendas canceladas continuam no histórico, mas não entram nos valores. Os relatórios incluem:
 
-Para restaurar:
+- vendas concluídas e faturamento do período;
+- despesas e movimentações registradas;
+- vendas por cliente, incluindo “Não informado” quando o cliente não foi preenchido;
+- vendas por vendedor;
+- produtos mais vendidos e até cinco produtos ativos com menos unidades vendidas;
+- média de vendas por dia e forma de pagamento mais usada;
+- tabela detalhada das vendas, despesas e movimentações.
 
-1. Escolha o arquivo JSON de backup.
-2. Aguarde a validação.
-3. Leia o aviso e confirme somente se deseja substituir os dados atuais.
+A média de vendas por dia divide a quantidade de vendas pelos dias corridos do período selecionado, contando também dias sem venda. O faturamento médio diário usa o mesmo número de dias. “Produtos menos vendidos” considera produtos ativos com variações ativas; produtos sem venda dentro do período aparecem com zero unidade. A forma de pagamento mais usada é a que aparece no maior número de vendas; em caso de empate, o faturamento ajuda a ordenar.
 
-Um arquivo inválido é rejeitado antes de alterar o banco. Restaurar um arquivo válido substitui os dados atuais pelos dados dele. Se quiser manter a versão atual, exporte outro backup antes de restaurar.
+O botão de CSV exporta as vendas do período para abrir em um programa de planilhas. O arquivo inclui cliente, vendedor, canal, pagamento, subtotal, desconto e total.
 
-## 4. Levar o sistema para outro computador
+## 10. Cópias de segurança
 
-Os dados não passam para outro computador apenas copiando a pasta do projeto. Faça a transferência assim:
+### Exportar
 
-1. **No computador atual:** abra o sistema e, em **Configurações**, exporte um backup JSON. Guarde o arquivo em um pendrive ou em outro local seguro.
-2. Copie a pasta completa do projeto para o novo computador, mantendo `index.html` e as pastas `css`, `js` e `img` juntas.
-3. **No novo computador:** abra o `index.html` com Edge ou Chrome.
-4. Entre em **Configurações**, escolha o arquivo de backup e confirme a restauração depois de ler o aviso.
-5. Confira Produtos, Estoque e algumas vendas/relatórios; depois faça um novo backup no novo computador.
+1. Abra **Configurações**.
+2. Escolha **Exportar backup JSON**.
+3. Salve o arquivo em uma pasta fora da pasta do sistema.
+4. Faça uma segunda cópia em um pendrive, unidade externa ou local seguro.
 
-Se continuar usando os dois computadores, os dados não se sincronizam. Escolha um computador como principal e transfira atualizações com backup e restauração. Restaurar substitui os dados existentes naquele computador, portanto salve um backup antes.
+O backup contém produtos, imagens, variações, saldos atuais, movimentações, vendas, itens vendidos e despesas. Trate-o como informação privada da loja.
 
-## 5. Cuidados para não perder dados
+### Restaurar
 
-- Faça backups frequentes e mantenha cópias fora do computador.
-- Antes de apagar dados do navegador, limpar os dados de navegação ou trocar de computador, exporte um backup.
-- Não renomeie, mova ou apague arquivos dentro das pastas `css`, `js` e `img`.
-- Não abra uma cópia diferente do projeto esperando ver os mesmos dados: cada navegador/instalação mantém seus dados locais.
-- Não compartilhe o arquivo de backup publicamente; ele contém os registros da loja.
+1. Faça primeiro um backup dos dados atuais.
+2. Em **Configurações**, selecione o JSON desejado.
+3. Aguarde a validação e leia o aviso.
+4. Confirme somente se aceita substituir o banco atual pelo conteúdo do arquivo.
+5. Confira as telas depois da restauração.
 
-## 6. Arquivos do projeto
+Um arquivo inválido é rejeitado antes de alterar os dados. Restaurar um arquivo válido substitui os registros atuais. Os backups também guardam o estado e o motivo de cancelamento das vendas. Um backup antigo sem campo de vendedor continua podendo ser aceito; essas vendas aparecem sem vendedor informado.
 
-- `index.html`: estrutura das telas, navegação e carregamento dos arquivos locais.
-- `css/style.css`: cores, tamanhos, disposição e adaptação para telas menores.
-- `js/banco-de-dados.js`: gravação e consulta dos dados locais.
-- Arquivos `js/servico-*.js`: regras de produtos, estoque, vendas, financeiro, relatórios e backups.
-- Arquivos `js/produtos.js`, `js/estoque.js`, `js/vendas.js`, `js/financeiro.js`, `js/painel.js`, `js/relatorios.js` e `js/configuracoes.js`: telas de cada módulo.
-- `img`: logotipos utilizados pelo sistema.
-- `backup`: local onde podem ser guardadas cópias de backup exportadas.
+### Há backup automático?
 
-## 7. Ajuda rápida
+Na versão atual, o backup é manual. Um navegador não pode gravar silenciosamente arquivos em qualquer pasta do Windows. Um backup automático salvo apenas no próprio IndexedDB também não protegeria contra a limpeza dos dados do navegador ou contra defeito do computador.
 
-- **Não consigo registrar uma venda:** verifique se há um produto ativo, uma variação ativa com estoque e se funcionário, pagamento, canal, quantidade e preço foram preenchidos.
-- **O estoque está diferente do esperado:** confira a variação selecionada e o histórico de movimentações. As quantidades de variações diferentes não são somadas automaticamente.
-- **O Dashboard ainda está carregando:** atualize a página. O painel consulta o banco local ao abrir; se o problema persistir, verifique se o navegador permite o armazenamento local e se os arquivos `js` estão na pasta correta.
-- **Não vejo meus dados no outro computador:** restaure nele o backup JSON exportado do computador onde os dados foram cadastrados.
-- **Não há dados nos relatórios:** confira se o período selecionado inclui as datas dos registros.
+Para automatizar uma cópia externa, o usuário teria de escolher e autorizar uma pasta, e o navegador precisaria oferecer a API de acesso a arquivos. Isso depende do navegador, das permissões e da forma como o sistema é aberto. A alternativa mais simples e confiável enquanto o sistema funciona offline é exportar o JSON com frequência e manter cópias em outro dispositivo. A implementação de automação deve ser decidida separadamente, incluindo frequência, local e comportamento se o navegador estiver fechado.
+
+## 11. Como transferir para outro computador
+
+1. No computador atual, exporte um backup JSON em **Configurações**.
+2. Copie a pasta completa do projeto, incluindo `index.html`, `css`, `js` e `img`.
+3. No computador novo, abra `index.html` com Edge ou Chrome.
+4. Restaure o JSON em **Configurações**.
+5. Confira produtos, quantidades, vendas e relatórios; depois exporte um novo backup.
+
+Os computadores não sincronizam entre si. Escolha qual será o computador principal e transfira os dados com backup e restauração. Restaurar substitui os dados daquela instalação.
+
+## 12. Como zerar os dados ou o histórico
+
+**A versão atual não tem um botão de reset.** Antes de qualquer limpeza, exporte um backup e guarde uma cópia intocada.
+
+### Zerar todo o sistema
+
+O arquivo abaixo representa um backup vazio. Salve o conteúdo em um arquivo com extensão `.json`, selecione-o em **Configurações** e confirme a restauração. Isso apaga produtos, variações, quantidades, vendas, movimentações e despesas daquela instalação.
+
+```json
+{
+  "formato": "raiz-loja-backup",
+  "versao": 1,
+  "exportadoEm": "2026-12-01T00:00:00.000Z",
+  "dados": {
+    "products": [],
+    "variations": [],
+    "stockMovements": [],
+    "sales": [],
+    "saleItems": [],
+    "expenses": []
+  }
+}
+```
+
+O texto `raiz-loja-backup` é um identificador interno necessário para compatibilidade, não é o nome do programa.
+
+### Limpar o histórico e manter catálogo e saldo atual
+
+Não existe uma opção pronta para limpar somente o histórico. Se for necessário iniciar uma nova etapa mantendo os produtos e as quantidades atuais:
+
+1. Exporte um backup e faça uma cópia de segurança adicional.
+2. Edite **uma cópia** do JSON em um editor de texto.
+3. Mantenha `products` e `variations` sem alterações; isso conserva o cadastro e o saldo atual.
+4. Troque o conteúdo das listas `sales`, `saleItems`, `stockMovements` e `expenses` por `[]`.
+5. Salve como outro arquivo `.json`, importe-o e confirme somente depois de verificar que editou a cópia.
+
+Essa limpeza apaga o histórico financeiro e de estoque. As quantidades atuais permanecem, mas passam a ser o saldo de abertura sem o histórico anterior que explica como chegaram a esse número. Não use esse procedimento para corrigir uma venda isolada; cancele a venda no histórico e registre outra com os dados corretos.
+
+## 13. Estrutura dos arquivos
+
+- `index.html`: estrutura inicial, marca, menu e carregamento das telas.
+- `css/style.css`: cores, fontes, organização da página e adaptação para telas menores.
+- `js/banco-de-dados.js`: abre o IndexedDB e grava ou consulta os registros.
+- `js/servico-produtos.js`, `js/servico-estoque.js`, `js/servico-vendas.js`, `js/servico-financeiro.js`, `js/servico-relatorios.js` e `js/servico-backup.js`: validações, cálculos e regras dos módulos.
+- `js/produtos.js`, `js/estoque.js`, `js/vendas.js`, `js/financeiro.js`, `js/painel.js`, `js/relatorios.js` e `js/configuracoes.js`: telas e interação com os serviços.
+- `img`: logos usadas na interface.
+- `backup`: exemplos de arquivos de backup mantidos com o projeto; não substituem os backups reais exportados da loja.
+
+Não renomeie arquivos ou pastas sem atualizar os caminhos correspondentes em `index.html`.
+
+## 14. Dúvidas frequentes
+
+**O histórico expira ou apaga sozinho?**  
+Não há um prazo de expiração nem um limite por quantidade. As listas têm paginação para facilitar a consulta. O banco cresce conforme os registros; exporte backups com frequência e acompanhe o espaço disponível no computador.
+
+**Uma venda pode deixar o estoque negativo?**  
+Não. O sistema confere o saldo disponível e grava a venda junto com a baixa em uma transação.
+
+**Não apareceu a venda?**  
+Confira os campos obrigatórios, o estoque da variação escolhida e a mensagem exibida depois de confirmar. Se a operação falhar, veja o histórico antes de tentar novamente para evitar duplicar uma venda.
+
+**Posso apagar os dados do navegador?**  
+Somente depois de exportar e conferir o backup. Limpar os dados do navegador pode apagar o IndexedDB.
+
+**O botão de ajuda poderia enviar um e-mail?**  
+Um botão desse tipo precisaria de um endereço oficial. Normalmente ele abriria um rascunho no programa de e-mail configurado; não enviaria uma mensagem diretamente nem garantiria envio offline.
 
 ---
 

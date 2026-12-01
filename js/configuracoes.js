@@ -66,7 +66,7 @@ window.TelaConfiguracoes = (() => {
             const endereco = URL.createObjectURL(arquivo);
             const link = document.createElement("a");
             link.href = endereco;
-            link.download = `backup-loja-${new Date().toISOString().slice(0, 10)}.json`;
+            link.download = `backup-tellus-sistema-${new Date().toISOString().slice(0, 10)}.json`;
             link.click();
             setTimeout(() => URL.revokeObjectURL(endereco), 1000);
             definirMensagem("Backup exportado. Guarde o arquivo em outro local para proteger seus dados.", "sucesso");

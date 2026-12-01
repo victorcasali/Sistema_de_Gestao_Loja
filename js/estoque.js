@@ -5,7 +5,8 @@ window.TelaEstoque = (() => {
         exit: "Saída",
         loss: "Perda",
         adjustment: "Ajuste",
-        sale: "Venda"
+        sale: "Venda",
+        saleReturn: "Estorno de venda"
     };
 
     let root;
@@ -125,7 +126,7 @@ window.TelaEstoque = (() => {
                     <div class="cabecalho-secao-estoque cabecalho-historico-estoque">
                         <div>
                             <h2 id="movement-history-title">Histórico de movimentações</h2>
-                            <p>Entradas, saídas, perdas, ajustes e vendas futuras.</p>
+                            <p>Entradas, saídas, perdas, ajustes, vendas e estornos.</p>
                         </div>
                         <label class="filtro-historico-estoque">
                             <span class="visualmente-oculto">Filtrar histórico por tipo</span>
@@ -136,6 +137,7 @@ window.TelaEstoque = (() => {
                                 <option value="loss">Perdas</option>
                                 <option value="adjustment">Ajustes</option>
                                 <option value="sale">Vendas</option>
+                                <option value="saleReturn">Estornos de vendas</option>
                             </select>
                         </label>
                     </div>
@@ -224,12 +226,13 @@ window.TelaEstoque = (() => {
                                 exit: "saida",
                                 loss: "perda",
                                 adjustment: "ajuste",
-                                sale: "venda"
+                                sale: "venda",
+                                saleReturn: "entrada"
                             };
                             const typeClass = `tipo-movimentacao-${tiposMovimentacao[movement.type] || "outro"}`;
                             const quantity = movement.type === "adjustment"
                                 ? `${formatarQuantidade(movement.previousQuantity)} → ${formatarQuantidade(movement.newQuantity)} ${escaparHTML(movement.unit)}`
-                                : `${movement.type === "entry" ? "+" : "−"}${formatarQuantidade(movement.quantity)} ${escaparHTML(movement.unit)}`;
+                                : `${movement.type === "entry" || movement.type === "saleReturn" ? "+" : "−"}${formatarQuantidade(movement.quantity)} ${escaparHTML(movement.unit)}`;
                             return `
                                 <tr>
                                     <td class="data-movimentacao">${escaparHTML(formatarData(movement.date))}</td>

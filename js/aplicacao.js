@@ -49,6 +49,31 @@ const dashboardContent = pageContent.innerHTML;
 const navigationLinks = document.querySelectorAll(".link-navegacao");
 const menuToggle = document.querySelector("#menu-toggle");
 const sidebarBackdrop = document.querySelector("#fundo-menu-lateral");
+const themeToggle = document.querySelector("#alternar-tema");
+const themeColor = document.querySelector('meta[name="theme-color"]');
+
+function aplicarTema(tema) {
+    const temaVermelho = tema === "vermelho";
+    document.documentElement.dataset.tema = temaVermelho ? "vermelho" : "oliva";
+    themeToggle.setAttribute("aria-pressed", String(temaVermelho));
+    themeToggle.setAttribute(
+        "aria-label",
+        temaVermelho ? "Ativar paleta verde e oliva" : "Ativar paleta vermelha"
+    );
+    themeToggle.title = temaVermelho ? "Ativar paleta verde e oliva" : "Ativar paleta vermelha";
+    themeColor.content = temaVermelho ? "#C81E1E" : "#56642a";
+}
+
+function lerTemaSalvo() {
+    try {
+        return window.localStorage.getItem("tellus-sistema-tema") === "vermelho"
+            ? "vermelho"
+            : "oliva";
+    } catch (erro) {
+        console.warn("A preferência de cores não pôde ser recuperada.", erro);
+        return "oliva";
+    }
+}
 
 function renderizarPagina(pageKey) {
     const page = paginas[pageKey];
@@ -179,9 +204,10 @@ function definirDataPagina() {
 
     if (todayLabel) {
         todayLabel.textContent = new Intl.DateTimeFormat("pt-BR", {
-            weekday: "short",
+            weekday: "long",
             day: "numeric",
-            month: "short"
+            month: "long",
+            year: "numeric"
         }).format(new Date());
     }
 }
@@ -212,6 +238,17 @@ menuToggle.addEventListener("click", () => {
 
 sidebarBackdrop.addEventListener("click", () => definirMenuLateralAberto(false));
 
+themeToggle.addEventListener("click", () => {
+    const tema = document.documentElement.dataset.tema === "vermelho" ? "oliva" : "vermelho";
+    aplicarTema(tema);
+    try {
+        window.localStorage.setItem("tellus-sistema-tema", tema);
+    } catch (erro) {
+        console.warn("A preferência de cores só ficará ativa até fechar esta página.", erro);
+        themeToggle.title = "Cor alterada nesta página; não foi possível salvar a preferência.";
+    }
+});
+
 document.addEventListener("keydown", (event) => {
     if (event.key === "Escape" && document.body.classList.contains("menu-lateral-aberto")) {
         definirMenuLateralAberto(false);
@@ -219,6 +256,7 @@ document.addEventListener("keydown", (event) => {
     }
 });
 
+aplicarTema(lerTemaSalvo());
 definirDataPagina();
 atualizarRodape();
 window.TelaPainel.montar(document.querySelector("#dashboard-root"));

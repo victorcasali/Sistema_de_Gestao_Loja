@@ -719,6 +719,159 @@ window.BancoDados = (() => {
         );
     }
 
+    function cancelarVendaComEstorno(saleId, reason) {
+        const cancellationReason = String(reason || "").trim();
+        if (!saleId) {
+            throw new Error("Informe a venda que deseja cancelar.");
+        }
+        if (!cancellationReason || cancellationReason.length > 300) {
+            throw new Error("Informe um motivo de cancelamento com até 300 caracteres.");
+        }
+
+        const date = new Date().toISOString();
+        return executarTransacao(
+            ["sales", "saleItems", "variations", "stockMovements"],
+            "readwrite",
+            (transaction, setResult, abort, captureError) => {
+                const saleStore = transaction.objectStore("sales");
+                const itemStore = transaction.objectStore("saleItems");
+                const variationStore = transaction.objectStore("variations");
+                const movementStore = transaction.objectStore("stockMovements");
+                const saleRequest = saleStore.get(saleId);
+
+                saleRequest.onerror = () => captureError(saleRequest.error);
+                saleRequest.onsuccess = () => {
+                    const sale = saleRequest.result;
+                    if (!sale) {
+                        abort(new Error("A venda selecionada não foi encontrada."));
+                        return;
+                    }
+                    if (sale.status !== "completed") {
+                        abort(new Error("Somente vendas concluídas podem ser canceladas."));
+                        return;
+                    }
+
+                    const itemsRequest = itemStore.index("saleId").getAll(saleId);
+                    itemsRequest.onerror = () => captureError(itemsRequest.error);
+                    itemsRequest.onsuccess = () => {
+                        const groupedItems = new Map();
+                        let invalidItems = false;
+                        for (const item of itemsRequest.result) {
+                            const quantity = Number(item.quantity);
+                            if (
+                                !item.productId
+                                || !item.variationId
+                                || !Number.isFinite(quantity)
+                                || quantity <= 0
+                            ) {
+                                invalidItems = true;
+                                abort(new Error("A venda contém itens inválidos; o estoque não foi alterado."));
+                                break;
+                            }
+                            const group = groupedItems.get(item.variationId) || {
+                                productId: item.productId,
+                                quantity: 0
+                            };
+                            if (group.productId !== item.productId) {
+                                invalidItems = true;
+                                abort(new Error("Os itens da venda têm vínculos de produto inválidos."));
+                                break;
+                            }
+                            const quantityTotal = group.quantity + quantity;
+                            if (!Number.isFinite(quantityTotal)) {
+                                invalidItems = true;
+                                abort(new Error("A quantidade total da venda ultrapassa o limite permitido."));
+                                break;
+                            }
+                            group.quantity = quantityTotal;
+                            groupedItems.set(item.variationId, group);
+                        }
+
+                        if (invalidItems) {
+                            return;
+                        }
+                        if (groupedItems.size === 0) {
+                            abort(new Error("A venda não possui itens para devolver ao estoque."));
+                            return;
+                        }
+
+                        const updatedVariations = new Map();
+                        let pending = groupedItems.size;
+                        let failed = false;
+                        groupedItems.forEach((group, variationId) => {
+                            const variationRequest = variationStore.get(variationId);
+                            variationRequest.onerror = () => captureError(variationRequest.error);
+                            variationRequest.onsuccess = () => {
+                                if (failed) {
+                                    return;
+                                }
+                                const variation = variationRequest.result;
+                                if (!variation || variation.productId !== group.productId) {
+                                    failed = true;
+                                    abort(new Error("Uma variação da venda não existe ou não pertence ao produto."));
+                                    return;
+                                }
+
+                                const previousQuantity = Number(variation.stock);
+                                const newQuantity = previousQuantity + group.quantity;
+                                if (
+                                    !Number.isFinite(previousQuantity)
+                                    || previousQuantity < 0
+                                    || !Number.isFinite(newQuantity)
+                                ) {
+                                    failed = true;
+                                    abort(new Error("Não foi possível calcular o saldo devolvido ao estoque."));
+                                    return;
+                                }
+
+                                updatedVariations.set(variationId, {
+                                    variation,
+                                    group,
+                                    previousQuantity,
+                                    newQuantity
+                                });
+                                pending -= 1;
+                                if (pending !== 0) {
+                                    return;
+                                }
+
+                                const cancelledSale = {
+                                    ...sale,
+                                    status: "cancelled",
+                                    cancelledAt: date,
+                                    cancellationReason
+                                };
+                                saleStore.put(cancelledSale).onerror = (event) => {
+                                    captureError(event.target.error);
+                                };
+                                updatedVariations.forEach((updated, id) => {
+                                    variationStore.put({
+                                        ...updated.variation,
+                                        stock: updated.newQuantity,
+                                        updatedAt: date
+                                    }).onerror = (event) => captureError(event.target.error);
+                                    movementStore.add({
+                                        id: gerarId(),
+                                        saleId,
+                                        productId: updated.group.productId,
+                                        variationId: id,
+                                        type: "saleReturn",
+                                        quantity: updated.group.quantity,
+                                        previousQuantity: updated.previousQuantity,
+                                        newQuantity: updated.newQuantity,
+                                        reason: `Estorno da venda ${saleId}: ${cancellationReason}`,
+                                        date
+                                    }).onerror = (event) => captureError(event.target.error);
+                                });
+                                setResult({ sale: cancelledSale });
+                            };
+                        });
+                    };
+                };
+            }
+        );
+    }
+
     function salvarDespesa(input) {
         const description = String(input && input.descricao || "").trim();
         const category = String(input && input.categoria || "").trim();
@@ -772,6 +925,7 @@ window.BancoDados = (() => {
         gerarId,
         registrarMovimentacaoEstoque,
         salvarVendaComEstoque,
+        cancelarVendaComEstorno,
         salvarDespesa,
         exportarDadosBackup,
         restaurarDadosBackup,

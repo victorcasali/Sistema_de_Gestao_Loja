@@ -19,6 +19,19 @@ window.TelaRelatorios = (() => {
         }).format(Number(valor) || 0);
     }
 
+    function formatarNumero(valor, casasDecimais) {
+        return new Intl.NumberFormat("pt-BR", {
+            minimumFractionDigits: casasDecimais,
+            maximumFractionDigits: casasDecimais
+        }).format(Number(valor) || 0);
+    }
+
+    function formatarQuantidade(valor) {
+        return new Intl.NumberFormat("pt-BR", {
+            maximumFractionDigits: 3
+        }).format(Number(valor) || 0);
+    }
+
     function formatarData(valor, incluirHora) {
         return new Intl.DateTimeFormat("pt-BR", incluirHora
             ? { dateStyle: "short", timeStyle: "short" }
@@ -72,16 +85,32 @@ window.TelaRelatorios = (() => {
                 <article class="cartao-resumo-relatorio">
                     <span>Movimentações</span><strong id="resumo-quantidade-movimentacoes">—</strong>
                 </article>
+                <article class="cartao-resumo-relatorio">
+                    <span>Média de vendas por dia</span><strong id="resumo-media-vendas-dia">—</strong>
+                    <small id="resumo-faturamento-medio-dia"></small>
+                </article>
+                <article class="cartao-resumo-relatorio">
+                    <span>Pagamento mais usado</span><strong id="resumo-pagamento-usado">—</strong>
+                    <small id="resumo-quantidade-pagamento"></small>
+                </article>
             </section>
 
             <div class="grade-relatorios">
-                <section class="painel-relatorios" aria-labelledby="titulo-vendas-canal">
-                    <div class="cabecalho-secao-relatorios"><div><h2 id="titulo-vendas-canal">Vendas por canal</h2><p>Quantidade de vendas e faturamento por canal.</p></div></div>
-                    <div id="relatorio-vendas-canal"></div>
+                <section class="painel-relatorios" aria-labelledby="titulo-vendas-clientes">
+                    <div class="cabecalho-secao-relatorios"><div><h2 id="titulo-vendas-clientes">Vendas por cliente</h2><p>Clientes com maior faturamento no período.</p></div></div>
+                    <div id="relatorio-vendas-clientes"></div>
                 </section>
                 <section class="painel-relatorios" aria-labelledby="titulo-produtos-vendidos">
                     <div class="cabecalho-secao-relatorios"><div><h2 id="titulo-produtos-vendidos">Produtos mais vendidos</h2><p>Ordenados pela quantidade vendida no período.</p></div></div>
                     <div id="relatorio-produtos-vendidos"></div>
+                </section>
+                <section class="painel-relatorios" aria-labelledby="titulo-vendas-vendedor">
+                    <div class="cabecalho-secao-relatorios"><div><h2 id="titulo-vendas-vendedor">Vendas por vendedor</h2><p>Quantidade e faturamento de cada vendedor.</p></div></div>
+                    <div id="relatorio-vendas-vendedor"></div>
+                </section>
+                <section class="painel-relatorios" aria-labelledby="titulo-produtos-menos-vendidos">
+                    <div class="cabecalho-secao-relatorios"><div><h2 id="titulo-produtos-menos-vendidos">Produtos menos vendidos</h2><p>Até cinco produtos ativos com menos unidades; inclui produtos sem venda.</p></div></div>
+                    <div id="relatorio-produtos-menos-vendidos"></div>
                 </section>
             </div>
 
@@ -94,7 +123,7 @@ window.TelaRelatorios = (() => {
                 <div id="relatorio-despesas-periodo"></div>
             </section>
             <section class="painel-relatorios painel-tabela-relatorio" aria-labelledby="titulo-movimentacoes-periodo">
-                <div class="cabecalho-secao-relatorios"><div><h2 id="titulo-movimentacoes-periodo">Movimentações de estoque</h2><p>Inclui entradas, saídas, perdas, ajustes e baixas de vendas.</p></div></div>
+                <div class="cabecalho-secao-relatorios"><div><h2 id="titulo-movimentacoes-periodo">Movimentações de estoque</h2>                <p>Inclui entradas, saídas, perdas, ajustes, vendas e estornos.</p></div></div>
                 <div id="relatorio-movimentacoes-periodo"></div>
             </section>
             <footer class="rodape-pagina">Os relatórios consultam somente os dados salvos neste dispositivo.</footer>
@@ -155,25 +184,56 @@ window.TelaRelatorios = (() => {
         raiz.querySelector("#resumo-faturamento-vendas").textContent = formatarMoeda(faturamento);
         raiz.querySelector("#resumo-valor-despesas").textContent = formatarMoeda(totalDespesas);
         raiz.querySelector("#resumo-quantidade-movimentacoes").textContent = String(dados.movimentacoes.length);
+        raiz.querySelector("#resumo-media-vendas-dia").textContent = formatarNumero(dados.mediaVendasPorDia, 1);
+        raiz.querySelector("#resumo-faturamento-medio-dia").textContent =
+            `${formatarMoeda(dados.faturamentoMedioPorDia)} por dia em ${dados.diasNoPeriodo} dias.`;
+        const pagamento = dados.formaPagamentoMaisUsada;
+        raiz.querySelector("#resumo-pagamento-usado").textContent = pagamento ? pagamento.nome : "Sem dados";
+        raiz.querySelector("#resumo-quantidade-pagamento").textContent = pagamento
+            ? `${pagamento.quantidade} ${pagamento.quantidade === 1 ? "venda" : "vendas"} no período.`
+            : "Nenhuma venda registrada no período.";
         raiz.querySelector("#exportar-csv-vendas").disabled = dados.vendas.length === 0;
     }
 
-    function renderizarCanais(canais) {
-        const linhas = canais.map((canal) => `
-            <tr><td>${escaparHTML(canal.nome)}</td><td>${canal.quantidade}</td><td>${formatarMoeda(canal.total)}</td></tr>
+    function renderizarClientes(clientes) {
+        const linhas = clientes.slice(0, 10).map((cliente) => `
+            <tr><td>${escaparHTML(cliente.nome)}</td><td>${cliente.quantidade}</td><td>${formatarMoeda(cliente.total)}</td></tr>
         `);
-        raiz.querySelector("#relatorio-vendas-canal").innerHTML = canais.length
-            ? `<div class="area-tabela-relatorios"><table class="tabela-relatorios"><thead><tr><th>Canal</th><th>Vendas</th><th>Faturamento</th></tr></thead><tbody>${linhas.join("")}</tbody></table></div>`
+        raiz.querySelector("#relatorio-vendas-clientes").innerHTML = clientes.length
+            ? `<div class="area-tabela-relatorios"><table class="tabela-relatorios"><thead><tr><th>Cliente</th><th>Vendas</th><th>Faturamento</th></tr></thead><tbody>${linhas.join("")}</tbody></table></div>`
+            : exibirVazio("Nenhuma venda registrada neste período.");
+    }
+
+    function renderizarVendedores(vendedores) {
+        if (!vendedores.some((vendedor) => vendedor.quantidade > 0)) {
+            raiz.querySelector("#relatorio-vendas-vendedor").innerHTML =
+                exibirVazio("Nenhuma venda registrada neste período.");
+            return;
+        }
+        const linhas = vendedores.map((vendedor) => `
+            <tr><td>${escaparHTML(vendedor.nome)}</td><td>${vendedor.quantidade}</td><td>${formatarMoeda(vendedor.total)}</td></tr>
+        `);
+        raiz.querySelector("#relatorio-vendas-vendedor").innerHTML = vendedores.length
+            ? `<div class="area-tabela-relatorios"><table class="tabela-relatorios"><thead><tr><th>Vendedor</th><th>Vendas</th><th>Faturamento</th></tr></thead><tbody>${linhas.join("")}</tbody></table></div>`
             : exibirVazio("Nenhuma venda registrada neste período.");
     }
 
     function renderizarProdutos(produtos) {
         const linhas = produtos.slice(0, 10).map((produto) => `
-            <tr><td>${escaparHTML(produto.nome)}<small>${escaparHTML(produto.variacoes.join(", "))}</small></td><td>${Number(produto.quantidade)}</td><td>${formatarMoeda(produto.totalItens)}</td></tr>
+            <tr><td>${escaparHTML(produto.nome)}<small>${escaparHTML(produto.variacoes.join(", "))}</small></td><td>${formatarQuantidade(produto.quantidade)}</td><td>${formatarMoeda(produto.totalItens)}</td></tr>
         `);
         raiz.querySelector("#relatorio-produtos-vendidos").innerHTML = produtos.length
             ? `<div class="area-tabela-relatorios"><table class="tabela-relatorios"><thead><tr><th>Produto</th><th>Quantidade</th><th>Subtotal dos itens</th></tr></thead><tbody>${linhas.join("")}</tbody></table></div>`
             : exibirVazio("Nenhum produto foi vendido neste período.");
+    }
+
+    function renderizarProdutosMenosVendidos(produtos) {
+        const linhas = produtos.map((produto) => `
+            <tr><td>${escaparHTML(produto.nome)}</td><td>${formatarQuantidade(produto.quantidade)}</td></tr>
+        `);
+        raiz.querySelector("#relatorio-produtos-menos-vendidos").innerHTML = produtos.length
+            ? `<div class="area-tabela-relatorios"><table class="tabela-relatorios"><thead><tr><th>Produto</th><th>Unidades vendidas</th></tr></thead><tbody>${linhas.join("")}</tbody></table></div>`
+            : exibirVazio("Nenhum produto ativo com variações disponível para analisar.");
     }
 
     function renderizarDespesas(despesas) {
@@ -192,7 +252,7 @@ window.TelaRelatorios = (() => {
         const linhas = movimentacoes.map((movimentacao) => {
             const quantidade = movimentacao.type === "adjustment"
                 ? `${Number(movimentacao.previousQuantity)} → ${Number(movimentacao.newQuantity)}`
-                : `${movimentacao.type === "entry" ? "+" : "−"}${Number(movimentacao.quantity)} ${escaparHTML(movimentacao.unidade)}`;
+                : `${movimentacao.type === "entry" || movimentacao.type === "saleReturn" ? "+" : "−"}${Number(movimentacao.quantity)} ${escaparHTML(movimentacao.unidade)}`;
             return `<tr><td>${escaparHTML(formatarData(movimentacao.date, true))}</td><td>${escaparHTML(movimentacao.nomeProduto)}<small>${escaparHTML(movimentacao.nomeVariacao)}</small></td><td>${escaparHTML(movimentacao.nomeTipo)}</td><td>${quantidade}</td><td>${escaparHTML(movimentacao.reason)}</td></tr>`;
         });
         raiz.querySelector("#relatorio-movimentacoes-periodo").innerHTML = exibirTabela(
@@ -206,13 +266,15 @@ window.TelaRelatorios = (() => {
     function renderizarRelatorio(dados) {
         dadosRelatorio = dados;
         renderizarResumo(dados);
-        renderizarCanais(dados.vendasPorCanal);
+        renderizarClientes(dados.vendasPorCliente);
+        renderizarVendedores(dados.vendasPorVendedor);
         renderizarProdutos(dados.produtosMaisVendidos);
+        renderizarProdutosMenosVendidos(dados.produtosMenosVendidos);
         raiz.querySelector("#relatorio-vendas-periodo").innerHTML = exibirTabela(
-            ["Data e hora", "Cliente e itens", "Canal", "Pagamento", "Funcionário", "Total"],
+            ["Data e hora", "Cliente e itens", "Canal", "Pagamento", "Vendedor", "Total"],
             dados.vendas.map((venda) => {
                 const itens = venda.itens.map((item) => `${item.nomeProduto} — ${item.nomeVariacao} × ${item.quantity}`).join("; ");
-                return `<tr><td>${escaparHTML(formatarData(venda.date, true))}</td><td>${escaparHTML(venda.customer || "Não informado")}<small>${escaparHTML(itens)}</small></td><td>${escaparHTML(venda.nomeCanal)}</td><td>${escaparHTML(venda.nomeFormaPagamento)}</td><td>${escaparHTML(venda.employee || "Não informado")}</td><td>${formatarMoeda(venda.total)}</td></tr>`;
+                return `<tr><td>${escaparHTML(formatarData(venda.date, true))}</td><td>${escaparHTML(venda.customer || "Não informado")}<small>${escaparHTML(itens)}</small></td><td>${escaparHTML(venda.nomeCanal.toLocaleUpperCase("pt-BR"))}</td><td>${escaparHTML(venda.nomeFormaPagamento)}</td><td>${escaparHTML(venda.employee || "Não informado")}</td><td>${formatarMoeda(venda.total)}</td></tr>`;
             }),
             paginaVendas,
             "vendas"

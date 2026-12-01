@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#56642a">
     <meta name="description" content="Painel de gestão da sua loja.">
-    <title>Raiz &amp; Loja | Gestão</title>
+    <title>Tellus Sistema | Gestão</title>
     <link rel="stylesheet" href="css/style.css">
     <script src="js/banco-de-dados.js" defer></script>
     <script src="js/servico-produtos.js" defer></script>
@@ -27,7 +27,7 @@
 
     <div class="estrutura-aplicacao">
         <aside class="menu-lateral" id="menu-lateral" aria-label="Menu principal">
-            <a class="marca" href="#" aria-label="Raiz & Loja, início" data-page-link="dashboard">
+            <a class="marca" href="#" aria-label="Tellus Sistema, início" data-page-link="dashboard">
                 <span class="simbolo-marca" aria-hidden="true">
                     <img class="logo-marca" src="img/Logo_Oficial_FundoEscurecido.png" alt="">
                 </span>
@@ -37,7 +37,7 @@
                 </span>
             </a>
 
-            <div class="rotulo-menu">MENU PRINCIPAL</div>
+            <div class="rotulo-menu">Menu Principal</div>
             <nav class="navegacao-principal" aria-label="Navegação">
                 <button class="link-navegacao ativo" type="button" data-page="dashboard" aria-current="page">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="5" rx="1.5"/><rect x="13.5" y="11.5" width="7" height="9" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/></svg>
@@ -72,7 +72,7 @@
             <div class="rodape-menu-lateral">
                 <div class="indicador-offline"><span class="ponto-status"></span> Disponível neste dispositivo</div>
                 <div class="perfil">
-                    <span class="avatar-perfil" aria-hidden="true">CC</span>
+                    <img class="avatar-perfil" src="img/Caminhos%20da%20Cigana%20logo.jpg" alt="Logo da loja Caminhos da Cigana">
                     <span class="texto-perfil"><strong>Caminhos da Cigana</strong><small>Plano local</small></span>
                     <span class="mais-perfil" aria-hidden="true">···</span>
                 </div>
@@ -89,7 +89,11 @@
                 <div class="caminho-navegacao"><span>Início</span><span class="separador-caminho">/</span><strong id="breadcrumb-current">Dashboard</strong></div>
                 <div class="lado-direito-barra-superior">
                     <span class="data-atual" id="data-atual"></span>
-                    <span class="avatar-barra-superior" aria-label="Perfil da loja">L</span>
+                    <button class="botao-alternar-tema" id="alternar-tema" type="button" aria-pressed="false" aria-label="Ativar paleta vermelha" title="Ativar paleta vermelha">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18h1.2a2 2 0 0 0 1.4-3.4 1.7 1.7 0 0 1 1.2-2.9H18a3 3 0 0 0 3-3c0-4.8-4-8.7-9-8.7Z"/><circle cx="7.5" cy="10" r="1"/><circle cx="11" cy="7" r="1"/><circle cx="15" cy="8" r="1"/></svg>
+                        <span>Cores</span>
+                    </button>
+                    <img class="avatar-barra-superior" src="img/Caminhos%20da%20Cigana%20logo.jpg" alt="Perfil da loja Caminhos da Cigana">
                 </div>
             </header>
 

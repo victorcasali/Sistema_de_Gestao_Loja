@@ -1,0 +1,103 @@
+{
+  "formato": "raiz-loja-backup",
+  "versao": 1,
+  "exportadoEm": "2026-12-01T16:59:54.402Z",
+  "dados": {
+    "products": [
+      {
+        "id": "3a198bb1-c719-4a85-843e-9d7de1f16e90",
+        "name": "Produto teste isolado",
+        "category": "Teste",
+        "code": "TESTE-001",
+        "codeKey": "TESTE-001",
+        "image": null,
+        "description": "",
+        "active": true,
+        "createdAt": "2026-12-01T16:58:01.762Z",
+        "updatedAt": "2026-12-01T16:58:01.762Z"
+      }
+    ],
+    "variations": [
+      {
+        "id": "daaff662-29f6-48a0-ab2d-7b13ac0c4d0e",
+        "productId": "3a198bb1-c719-4a85-843e-9d7de1f16e90",
+        "name": "Variação única",
+        "cost": 5,
+        "salePrice": 10,
+        "stock": 10,
+        "minimumStock": 2,
+        "unit": "un",
+        "active": true,
+        "createdAt": "2026-12-01T16:58:01.762Z",
+        "updatedAt": "2026-12-01T16:58:34.986Z"
+      }
+    ],
+    "stockMovements": [
+      {
+        "id": "136c7add-9e71-4d00-8e52-e41422ed4d72",
+        "saleId": "74031b44-61e9-463c-abbd-cfc7a61370fa",
+        "productId": "3a198bb1-c719-4a85-843e-9d7de1f16e90",
+        "variationId": "daaff662-29f6-48a0-ab2d-7b13ac0c4d0e",
+        "type": "sale",
+        "quantity": 2,
+        "previousQuantity": 10,
+        "newQuantity": 8,
+        "reason": "Venda 74031b44-61e9-463c-abbd-cfc7a61370fa",
+        "date": "2026-12-01T16:58:24.319Z"
+      },
+      {
+        "id": "ad7fee1a-8a51-4a0f-9fec-8e94b4b51053",
+        "productId": "3a198bb1-c719-4a85-843e-9d7de1f16e90",
+        "variationId": "daaff662-29f6-48a0-ab2d-7b13ac0c4d0e",
+        "type": "entry",
+        "quantity": 10,
+        "previousQuantity": 0,
+        "newQuantity": 10,
+        "reason": "Saldo inicial informado no cadastro do produto",
+        "date": "2026-12-01T16:58:01.762Z"
+      },
+      {
+        "id": "e62ffb73-6576-450f-89f3-4c33e4d2899c",
+        "saleId": "74031b44-61e9-463c-abbd-cfc7a61370fa",
+        "productId": "3a198bb1-c719-4a85-843e-9d7de1f16e90",
+        "variationId": "daaff662-29f6-48a0-ab2d-7b13ac0c4d0e",
+        "type": "saleReturn",
+        "quantity": 2,
+        "previousQuantity": 8,
+        "newQuantity": 10,
+        "reason": "Estorno da venda 74031b44-61e9-463c-abbd-cfc7a61370fa: Correção de teste isolado",
+        "date": "2026-12-01T16:58:34.986Z"
+      }
+    ],
+    "sales": [
+      {
+        "id": "74031b44-61e9-463c-abbd-cfc7a61370fa",
+        "date": "2026-12-01T16:58:24.319Z",
+        "customer": "",
+        "employee": "Indiara",
+        "paymentMethod": "pix",
+        "channel": "whatsapp",
+        "subtotal": 20,
+        "discountPercent": 0,
+        "discountAmount": 0,
+        "total": 20,
+        "status": "cancelled",
+        "cancelledAt": "2026-12-01T16:58:34.986Z",
+        "cancellationReason": "Correção de teste isolado"
+      }
+    ],
+    "saleItems": [
+      {
+        "id": "2858d04f-9a26-4c27-b498-776335f4e46a",
+        "saleId": "74031b44-61e9-463c-abbd-cfc7a61370fa",
+        "productId": "3a198bb1-c719-4a85-843e-9d7de1f16e90",
+        "variationId": "daaff662-29f6-48a0-ab2d-7b13ac0c4d0e",
+        "quantity": 2,
+        "unitPrice": 10,
+        "total": 20,
+        "unitCost": 5
+      }
+    ],
+    "expenses": []
+  }
+}

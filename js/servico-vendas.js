@@ -37,7 +37,7 @@ window.ServicoVendas = (() => {
 
     async function criarVenda(input) {
         if (!funcionarios.has(input.employee)) {
-            throw new Error("Selecione o funcionário responsável pela venda.");
+            throw new Error("Selecione o vendedor responsável pela venda.");
         }
         if (!formasPagamento.has(input.paymentMethod)) {
             throw new Error("Selecione uma forma de pagamento válida.");
@@ -150,9 +150,22 @@ window.ServicoVendas = (() => {
             .sort((first, second) => new Date(second.date).getTime() - new Date(first.date).getTime());
     }
 
+    async function cancelarVenda(saleId, reason) {
+        const idVenda = String(saleId || "").trim();
+        const motivo = String(reason || "").trim();
+        if (!idVenda) {
+            throw new Error("Informe a venda que deseja cancelar.");
+        }
+        if (!motivo || motivo.length > 300) {
+            throw new Error("Informe um motivo de cancelamento com até 300 caracteres.");
+        }
+        return window.BancoDados.cancelarVendaComEstorno(idVenda, motivo);
+    }
+
     return {
         obterCatalogo,
         criarVenda,
+        cancelarVenda,
         listarVendas
     };
 })();

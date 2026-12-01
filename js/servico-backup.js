@@ -1,10 +1,11 @@
 window.ServicoBackup = (() => {
     const FORMATO_BACKUP = "raiz-loja-backup";
     const VERSAO_FORMATO = 1;
-    const TIPOS_MOVIMENTACAO = new Set(["entry", "exit", "loss", "adjustment", "sale"]);
+    const TIPOS_MOVIMENTACAO = new Set(["entry", "exit", "loss", "adjustment", "sale", "saleReturn"]);
     const FORMAS_PAGAMENTO = new Set(["cash", "pix", "debit", "credit", "transfer", "other"]);
     const CANAIS_VENDA = new Set(["physical", "whatsapp", "instagram"]);
     const FUNCIONARIOS = new Set(["Indiara", "Pamela", "NegoDom"]);
+    const STATUS_VENDA = new Set(["completed", "cancelled"]);
 
     function objetoValido(valor) {
         return valor !== null && typeof valor === "object" && !Array.isArray(valor);
@@ -173,9 +174,15 @@ window.ServicoBackup = (() => {
 
         dados.sales.forEach((venda) => {
             dataValida(venda.date, "sales.date");
-            textoObrigatorio(venda.status, "sales.status");
+            if (!STATUS_VENDA.has(venda.status)) {
+                throw new Error("Uma venda do backup tem um status desconhecido.");
+            }
+            if (venda.status === "cancelled") {
+                dataValida(venda.cancelledAt, "sales.cancelledAt");
+                textoObrigatorio(venda.cancellationReason, "sales.cancellationReason");
+            }
             if (venda.employee !== undefined && !FUNCIONARIOS.has(venda.employee)) {
-                throw new Error("Uma venda do backup contém um funcionário desconhecido.");
+                throw new Error("Uma venda do backup contém um vendedor desconhecido.");
             }
             if (!FORMAS_PAGAMENTO.has(venda.paymentMethod) || !CANAIS_VENDA.has(venda.channel)) {
                 throw new Error("Uma venda do backup tem forma de pagamento ou canal inválido.");

@@ -19,6 +19,7 @@ window.TelaVendas = (() => {
     let sales = [];
     let currentPage = 1;
     let nextRowId = 0;
+    let timerRetorno;
 
     function escaparHTML(value) {
         const element = document.createElement("span");
@@ -39,9 +40,18 @@ window.TelaVendas = (() => {
 
     function definirRetorno(message, type) {
         const feedback = root.querySelector("#retorno-vendas");
+        window.clearTimeout(timerRetorno);
         feedback.textContent = message || "";
         const tipoRetorno = type === "error" ? "erro" : "sucesso";
         feedback.className = message ? `retorno-vendas retorno-vendas-${tipoRetorno}` : "retorno-vendas";
+        if (message && type !== "error") {
+            timerRetorno = window.setTimeout(() => {
+                if (root && root.isConnected) {
+                    feedback.textContent = "";
+                    feedback.className = "retorno-vendas";
+                }
+            }, 5500);
+        }
     }
 
     function montarEstrutura() {
@@ -94,7 +104,7 @@ window.TelaVendas = (() => {
                             </label>
                         </div>
                         <fieldset class="selecao-funcionario-venda">
-                            <legend>Funcionário responsável <b aria-hidden="true">*</b></legend>
+                            <legend>Vendedor responsável <b aria-hidden="true">*</b></legend>
                             <div class="opcoes-funcionario-venda">
                                 <label class="opcao-funcionario-venda">
                                     <input type="radio" name="employee" value="Indiara" required>
@@ -289,7 +299,10 @@ window.TelaVendas = (() => {
         const total = sales.length;
         const pageCount = Math.max(1, Math.ceil(total / pageSize));
         currentPage = Math.min(currentPage, pageCount);
-        root.querySelector("#total-historico-vendas").textContent = `${total} ${total === 1 ? "venda" : "vendas"}`;
+        const totalConcluidas = sales.filter((sale) => sale.status === "completed").length;
+        const totalCanceladas = sales.filter((sale) => sale.status === "cancelled").length;
+        root.querySelector("#total-historico-vendas").textContent =
+            `${totalConcluidas} concluídas · ${totalCanceladas} canceladas`;
 
         if (total === 0) {
             history.innerHTML = `
@@ -307,7 +320,7 @@ window.TelaVendas = (() => {
             <div class="area-tabela-vendas">
                 <table class="tabela-vendas">
                     <thead>
-                        <tr><th>Data e hora</th><th>Cliente e itens</th><th>Pagamento / canal</th><th>Funcionário</th><th>Total</th></tr>
+                        <tr><th>Data e hora</th><th>Cliente e itens</th><th>Pagamento / canal</th><th>Vendedor</th><th>Total</th><th>Situação</th></tr>
                     </thead>
                     <tbody>
                         ${pageSales.map((sale) => `
@@ -322,9 +335,14 @@ window.TelaVendas = (() => {
                                     </div>
                                     <small>Subtotal ${formatarMoeda(sale.subtotal)} · Desconto ${formatarMoeda(sale.discountAmount)} (${formatarQuantidade(sale.discountPercent || 0)}%)</small>
                                 </td>
-                                <td>${escaparHTML(rotulosFormasPagamento[sale.paymentMethod] || "Não informado")}<small>${escaparHTML(rotulosCanaisVenda[sale.channel] || "Canal não informado")}</small></td>
+                                <td>${escaparHTML(rotulosFormasPagamento[sale.paymentMethod] || "Não informado")}<small class="canal-venda">${escaparHTML((rotulosCanaisVenda[sale.channel] || "Canal não informado").toLocaleUpperCase("pt-BR"))}</small></td>
                                 <td>${escaparHTML(sale.employee || "Não informado")}</td>
                                 <td class="celula-total-venda">${formatarMoeda(sale.total)}</td>
+                                <td class="celula-situacao-venda">
+                                    ${sale.status === "cancelled"
+                                        ? `<span class="selo-venda-cancelada">Cancelada</span><small>${escaparHTML(sale.cancelledAt ? new Date(sale.cancelledAt).toLocaleString("pt-BR") : "")} · ${escaparHTML(sale.cancellationReason || "Motivo não informado")}</small>`
+                                        : `<span class="selo-venda-concluida">Concluída</span><button class="acao-textual acao-textual-perigo botao-cancelar-venda" type="button" data-action="cancel-sale" data-sale-id="${escaparHTML(sale.id)}">Cancelar venda</button>`}
+                                </td>
                             </tr>
                         `).join("")}
                     </tbody>
@@ -332,7 +350,7 @@ window.TelaVendas = (() => {
             </div>
             <div class="paginacao-vendas">
                 <button class="botao-secundario" type="button" data-page-direction="-1" ${currentPage <= 1 ? "disabled" : ""}>Anterior</button>
-                <span>Página ${currentPage} de ${pageCount} · ${total} vendas</span>
+                <span>Página ${currentPage} de ${pageCount} · ${total} registros</span>
                 <button class="botao-secundario" type="button" data-page-direction="1" ${currentPage >= pageCount ? "disabled" : ""}>Próxima</button>
             </div>
         `;
@@ -367,6 +385,64 @@ window.TelaVendas = (() => {
                 </div>
             `;
             return false;
+        }
+    }
+
+    async function cancelarVendaRegistrada(saleId, button) {
+        const sale = sales.find((item) => item.id === saleId);
+        if (!sale || sale.status !== "completed") {
+            definirRetorno("Esta venda não está disponível para cancelamento.", "error");
+            return;
+        }
+
+        const confirmado = window.confirm(
+            `Cancelar a venda de ${formatarMoeda(sale.total)}? O estoque dos itens será devolvido e a venda ficará marcada como cancelada.`
+        );
+        if (!confirmado) {
+            return;
+        }
+
+        const motivo = window.prompt("Informe o motivo do cancelamento:", "Correção de venda");
+        if (motivo === null) {
+            return;
+        }
+        if (!motivo.trim() || motivo.trim().length > 300) {
+            definirRetorno("Informe um motivo com até 300 caracteres.", "error");
+            return;
+        }
+
+        const tela = root;
+        button.disabled = true;
+        button.textContent = "Cancelando...";
+        try {
+            await window.ServicoVendas.cancelarVenda(saleId, motivo);
+        } catch (error) {
+            if (tela && tela.isConnected) {
+                definirRetorno(error.message || "Não foi possível cancelar a venda.", "error");
+                button.disabled = false;
+                button.textContent = "Cancelar venda";
+            }
+            return;
+        }
+
+        if (!tela || !tela.isConnected) {
+            return;
+        }
+
+        try {
+            await atualizarCatalogo();
+            const historicoAtualizado = await atualizarVendas();
+            definirRetorno(
+                historicoAtualizado
+                    ? "Venda cancelada; o estoque foi devolvido. Agora registre novamente com os dados corretos."
+                    : "Venda cancelada e estoque devolvido, mas não foi possível atualizar o histórico da tela. Reabra Vendas para conferir.",
+                historicoAtualizado ? "success" : "error"
+            );
+        } catch (error) {
+            definirRetorno(
+                `Venda cancelada e estoque devolvido, mas a tela não foi atualizada: ${error.message || "erro desconhecido."}`,
+                "error"
+            );
         }
     }
 
@@ -445,7 +521,7 @@ window.TelaVendas = (() => {
         const historyUpdated = await atualizarVendas();
         definirRetorno(
             catalogUpdated && historyUpdated
-                ? `Venda registrada. Total: ${formatarMoeda(result.sale.total)}. O estoque foi atualizado.`
+                ? `Venda concluída com sucesso. Total: ${formatarMoeda(result.sale.total)}. O estoque foi atualizado.`
                 : "Venda registrada e estoque atualizado, mas não foi possível atualizar todos os dados da tela. Reabra Vendas para conferir.",
             catalogUpdated && historyUpdated ? "success" : "error"
         );
@@ -471,6 +547,10 @@ window.TelaVendas = (() => {
                     atualizarBotoesRemocao();
                     atualizarResumo();
                 }
+                return;
+            }
+            if (action && action.dataset.action === "cancel-sale") {
+                cancelarVendaRegistrada(action.dataset.saleId, action);
                 return;
             }
 
@@ -516,6 +596,8 @@ window.TelaVendas = (() => {
     }
 
     function desmontar() {
+        window.clearTimeout(timerRetorno);
+        timerRetorno = undefined;
         root = undefined;
         catalog = [];
         sales = [];

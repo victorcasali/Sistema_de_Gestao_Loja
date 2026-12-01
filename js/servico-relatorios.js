@@ -17,8 +17,10 @@ window.ServicoRelatorios = (() => {
         exit: "Saída",
         loss: "Perda",
         adjustment: "Ajuste",
-        sale: "Venda"
+        sale: "Venda",
+        saleReturn: "Estorno de venda"
     };
+    const vendedores = ["Indiara", "Pamela", "NegoDom"];
 
     function validarData(data, nomeCampo) {
         if (!/^\d{4}-\d{2}-\d{2}$/.test(String(data || ""))) {
@@ -45,7 +47,11 @@ window.ServicoRelatorios = (() => {
         }
         return {
             inicio: inicio.getTime(),
-            fim: new Date(fim.getFullYear(), fim.getMonth(), fim.getDate(), 23, 59, 59, 999).getTime()
+            fim: new Date(fim.getFullYear(), fim.getMonth(), fim.getDate(), 23, 59, 59, 999).getTime(),
+            dias: Math.round((
+                Date.UTC(fim.getFullYear(), fim.getMonth(), fim.getDate())
+                - Date.UTC(inicio.getFullYear(), inicio.getMonth(), inicio.getDate())
+            ) / 86400000) + 1
         };
     }
 
@@ -74,23 +80,54 @@ window.ServicoRelatorios = (() => {
             produto.variations.forEach((variacao) => variacoesPorId.set(variacao.id, variacao));
         });
 
-        const canais = new Map();
+        const vendasPorCliente = new Map();
+        const vendasPorVendedor = new Map(vendedores.map((vendedor) => [
+            vendedor,
+            { nome: vendedor, quantidade: 0, totalCentavos: 0 }
+        ]));
+        const vendasPorPagamento = new Map();
         vendasDoPeriodo.forEach((venda) => {
-            const canal = canais.get(venda.channel) || {
-                codigo: venda.channel,
-                nome: canaisVenda[venda.channel] || "Outro canal",
+            const nomeCliente = String(venda.customer || "").trim().replace(/\s+/g, " ") || "Não informado";
+            const chaveCliente = nomeCliente.toLocaleLowerCase("pt-BR");
+            const cliente = vendasPorCliente.get(chaveCliente) || {
+                nome: nomeCliente,
                 quantidade: 0,
-                total: 0
+                totalCentavos: 0
             };
-            canal.quantidade += 1;
-            canal.total += Number(venda.total) || 0;
-            canais.set(venda.channel, canal);
+            cliente.quantidade += 1;
+            cliente.totalCentavos += Math.round((Number(venda.total) || 0) * 100);
+            vendasPorCliente.set(chaveCliente, cliente);
+
+            const nomeVendedor = vendedores.includes(venda.employee) ? venda.employee : "Não informado";
+            const vendedor = vendasPorVendedor.get(nomeVendedor) || {
+                nome: nomeVendedor,
+                quantidade: 0,
+                totalCentavos: 0
+            };
+            vendedor.quantidade += 1;
+            vendedor.totalCentavos += Math.round((Number(venda.total) || 0) * 100);
+            vendasPorVendedor.set(nomeVendedor, vendedor);
+
+            const pagamento = vendasPorPagamento.get(venda.paymentMethod) || {
+                codigo: venda.paymentMethod,
+                nome: formasPagamento[venda.paymentMethod] || "Outra forma",
+                quantidade: 0,
+                totalCentavos: 0
+            };
+            pagamento.quantidade += 1;
+            pagamento.totalCentavos += Math.round((Number(venda.total) || 0) * 100);
+            vendasPorPagamento.set(venda.paymentMethod, pagamento);
         });
 
         const produtosMaisVendidos = new Map();
+        const unidadesPorProduto = new Map();
         itensDoPeriodo.forEach((item) => {
             const produto = produtosPorId.get(item.productId);
             const variacao = variacoesPorId.get(item.variationId);
+            unidadesPorProduto.set(
+                item.productId,
+                (unidadesPorProduto.get(item.productId) || 0) + (Number(item.quantity) || 0)
+            );
             const linha = produtosMaisVendidos.get(item.productId) || {
                 produtoId: item.productId,
                 nome: produto ? produto.name : "Produto não encontrado",
@@ -134,6 +171,25 @@ window.ServicoRelatorios = (() => {
                 };
             });
 
+        const faturamentoCentavos = vendasDoPeriodo.reduce(
+            (total, venda) => total + Math.round((Number(venda.total) || 0) * 100),
+            0
+        );
+        const formaPagamentoMaisUsada = Array.from(vendasPorPagamento.values())
+            .sort((a, b) => b.quantidade - a.quantidade || b.totalCentavos - a.totalCentavos || a.nome.localeCompare(b.nome, "pt-BR"))[0];
+        const produtosAtivos = produtos
+            .filter((produto) => (
+                produto.active !== false
+                && produto.variations.some((variacao) => variacao.active !== false)
+            ))
+            .map((produto) => ({
+                produtoId: produto.id,
+                nome: produto.name,
+                quantidade: unidadesPorProduto.get(produto.id) || 0
+            }))
+            .sort((a, b) => a.quantidade - b.quantidade || a.nome.localeCompare(b.nome, "pt-BR"))
+            .slice(0, 5);
+
         return {
             vendas: vendasDoPeriodo.map((venda) => ({
                 ...venda,
@@ -151,7 +207,18 @@ window.ServicoRelatorios = (() => {
                         };
                     })
             })),
-            vendasPorCanal: Array.from(canais.values()).sort((a, b) => b.total - a.total),
+            vendasPorCliente: Array.from(vendasPorCliente.values())
+                .map((cliente) => ({ ...cliente, total: cliente.totalCentavos / 100 }))
+                .sort((a, b) => b.totalCentavos - a.totalCentavos || a.nome.localeCompare(b.nome, "pt-BR")),
+            vendasPorVendedor: Array.from(vendasPorVendedor.values())
+                .map((vendedor) => ({ ...vendedor, total: vendedor.totalCentavos / 100 })),
+            mediaVendasPorDia: vendasDoPeriodo.length / periodo.dias,
+            diasNoPeriodo: periodo.dias,
+            faturamentoMedioPorDia: faturamentoCentavos / periodo.dias / 100,
+            formaPagamentoMaisUsada: formaPagamentoMaisUsada
+                ? { ...formaPagamentoMaisUsada, total: formaPagamentoMaisUsada.totalCentavos / 100 }
+                : null,
+            produtosMenosVendidos: produtosAtivos,
             produtosMaisVendidos: Array.from(produtosMaisVendidos.values())
                 .map((produto) => ({
                     ...produto,
@@ -226,14 +293,14 @@ window.ServicoRelatorios = (() => {
 
     function gerarCSVVendas(vendas) {
         const linhas = [
-            ["Data e hora", "Cliente", "Funcionário", "Canal", "Forma de pagamento", "Subtotal", "Desconto (%)", "Desconto (R$)", "Total"]
+            ["Data e hora", "Cliente", "Vendedor", "Canal", "Forma de pagamento", "Subtotal", "Desconto (%)", "Desconto (R$)", "Total"]
         ];
         vendas.forEach((venda) => {
             linhas.push([
                 new Date(venda.date).toLocaleString("pt-BR"),
                 venda.customer || "Não informado",
                 venda.employee || "Não informado",
-                venda.nomeCanal,
+                venda.nomeCanal.toLocaleUpperCase("pt-BR"),
                 venda.nomeFormaPagamento,
                 numeroCSV(venda.subtotal),
                 numeroCSV(venda.discountPercent),

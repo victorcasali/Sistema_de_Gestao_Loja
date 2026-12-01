@@ -1,18 +1,39 @@
 :root {
     font-family: "Segoe UI", Arial, sans-serif;
-    color: #292b24;
-    background: #f7f7f4;
+    color: var(--ink);
+    background: var(--page);
     font-synthesis: none;
     text-rendering: optimizeLegibility;
     --olive: #56642a;
     --gold: #b07e1e;
     --clay: #a0522d;
     --sand: #b49c7c;
+    --olive-soft: #f0f2e9;
+    --olive-ring: #eff2e7;
+    --olive-wash: #eff3e8;
+    --gold-soft: #f8f2e7;
+    --clay-soft: #f7eeea;
+    --error-soft: #fbefeb;
+    --error-ink: #8e4328;
     --ink: #292b24;
     --muted: #85867e;
     --line: #ecece6;
     --surface: #ffffff;
     --page: #f7f7f4;
+}
+
+:root[data-tema="vermelho"] {
+    --olive: #C81E1E;
+    --gold: #F4B41A;
+    --clay: #5A0E12;
+    --olive-soft: #fff0ed;
+    --olive-ring: #ffe4df;
+    --olive-wash: #fff0eb;
+    --gold-soft: #fff6df;
+    --clay-soft: #f7e9e9;
+    --error-soft: #f9e8e8;
+    --error-ink: #5A0E12;
+    --page: #FFF8F0;
 }
 
 * {
@@ -128,10 +149,10 @@ a:focus-visible {
 
 .rotulo-menu {
     margin: 40px 10px 12px;
-    color: #a1a198;
+    color: var(--clay);
     font-size: 10px;
     font-weight: 700;
-    letter-spacing: 1.2px;
+    letter-spacing: 0.8px;
 }
 
 .navegacao-principal {
@@ -160,7 +181,7 @@ a:focus-visible {
 }
 
 .link-navegacao.ativo {
-    background: #f0f2e9;
+    background: var(--olive-soft);
     color: var(--olive);
     font-weight: 650;
     box-shadow: inset 3px 0 0 var(--gold);
@@ -203,7 +224,7 @@ a:focus-visible {
     height: 7px;
     border-radius: 50%;
     background: var(--olive);
-    box-shadow: 0 0 0 3px #eff2e7;
+    box-shadow: 0 0 0 3px var(--olive-ring);
 }
 
 .perfil {
@@ -216,16 +237,14 @@ a:focus-visible {
 
 .avatar-perfil,
 .avatar-barra-superior {
-    display: grid;
+    display: block;
     width: 35px;
     height: 35px;
     flex: 0 0 auto;
-    place-items: center;
     border-radius: 50%;
+    border: 1px solid var(--line);
     background: #eee8dd;
-    color: #765d3e;
-    font-size: 13px;
-    font-weight: 700;
+    object-fit: cover;
 }
 
 .texto-perfil {
@@ -297,7 +316,40 @@ a:focus-visible {
 .avatar-barra-superior {
     width: 32px;
     height: 32px;
-    font-size: 12px;
+}
+
+.botao-alternar-tema {
+    display: inline-flex;
+    min-height: 34px;
+    align-items: center;
+    gap: 7px;
+    padding: 0 10px;
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    background: var(--surface);
+    color: var(--ink);
+    cursor: pointer;
+    font-size: 11px;
+    transition: border-color 140ms ease, color 140ms ease, background-color 140ms ease;
+}
+
+.botao-alternar-tema:hover {
+    border-color: var(--gold);
+    color: var(--olive);
+}
+
+.botao-alternar-tema svg {
+    width: 16px;
+    height: 16px;
+    fill: none;
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 1.6;
+}
+
+.botao-alternar-tema circle {
+    fill: currentColor;
 }
 
 .botao-menu-movel,
@@ -465,17 +517,17 @@ a:focus-visible {
 }
 
 .icone-indicador-oliva {
-    background: #f0f2e9;
+    background: var(--olive-soft);
     color: var(--olive);
 }
 
 .icone-indicador-dourado {
-    background: #f8f2e7;
+    background: var(--gold-soft);
     color: var(--gold);
 }
 
 .icone-indicador-telha {
-    background: #f7eeea;
+    background: var(--clay-soft);
     color: var(--clay);
 }
 
@@ -634,7 +686,7 @@ a:focus-visible {
     margin-bottom: 14px;
     place-items: center;
     border-radius: 15px;
-    background: #f0f2e9;
+    background: var(--olive-soft);
     color: var(--olive);
     font-size: 20px;
 }
@@ -1014,8 +1066,8 @@ a:focus-visible {
 
 .retorno-produtos-erro,
 .mensagem-formulario-erro {
-    background: #fbefeb;
-    color: #8e4328;
+    background: var(--error-soft);
+    color: var(--error-ink);
 }
 
 .lista-produtos {
@@ -1112,8 +1164,8 @@ a:focus-visible {
 }
 
 .status-produto-ativo {
-    background: #eff3e8;
-    color: #56642a;
+    background: var(--olive-wash);
+    color: var(--olive);
 }
 
 .status-produto-inativo {
@@ -1197,8 +1249,8 @@ a:focus-visible {
     margin-top: 14px;
     padding: 11px;
     border-radius: 8px;
-    background: #fbefeb;
-    color: #8e4328;
+    background: var(--error-soft);
+    color: var(--error-ink);
     font-size: 12px;
 }
 
@@ -1255,7 +1307,7 @@ a:focus-visible {
 
 .grade-resumo-relatorios {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 12px;
     margin-bottom: 16px;
 }
@@ -1283,6 +1335,14 @@ a:focus-visible {
     border-top-color: var(--sand);
 }
 
+.cartao-resumo-relatorio:nth-child(5) {
+    border-top-color: var(--gold);
+}
+
+.cartao-resumo-relatorio:nth-child(6) {
+    border-top-color: var(--clay);
+}
+
 .cartao-resumo-relatorio span {
     color: #66685f;
     font-size: 11px;
@@ -1292,6 +1352,12 @@ a:focus-visible {
     color: #34362e;
     font-size: 19px;
     overflow-wrap: anywhere;
+}
+
+.cartao-resumo-relatorio small {
+    color: var(--muted);
+    font-size: 10px;
+    line-height: 1.4;
 }
 
 .grade-relatorios {
@@ -1380,8 +1446,8 @@ a:focus-visible {
 }
 
 .mensagem-relatorios {
-    color: #8e4328;
-    background: #fbefeb;
+    color: var(--error-ink);
+    background: var(--error-soft);
 }
 
 .painel-backup {
@@ -1425,8 +1491,8 @@ a:focus-visible {
 }
 
 .mensagem-backup-erro {
-    color: #8e4328;
-    background: #fbefeb;
+    color: var(--error-ink);
+    background: var(--error-soft);
 }
 
 .mensagem-backup-aviso {
@@ -1477,6 +1543,21 @@ a:focus-visible {
     .formulario-periodo-relatorios button {
         width: 100%;
         flex-basis: 100%;
+    }
+
+    .botao-alternar-tema {
+        width: 34px;
+        justify-content: center;
+        padding: 0;
+    }
+
+    .botao-alternar-tema span {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
     }
 }
 
@@ -1545,7 +1626,7 @@ a:focus-visible {
     display: grid;
     gap: 7px;
     padding: 22px;
-    color: #8e4328;
+    color: var(--error-ink);
     font-size: 11px;
 }
 
@@ -2007,7 +2088,7 @@ a:focus-visible {
     height: 28px;
     place-items: center;
     border-radius: 50%;
-    background: #eff3e8;
+    background: var(--olive-wash);
     color: var(--olive);
     font-weight: 700;
 }
@@ -2118,7 +2199,7 @@ a:focus-visible {
     margin: 0 0 14px;
     padding: 11px 12px;
     border-radius: 8px;
-    background: #f8f2e7;
+    background: var(--gold-soft);
     color: #765a26;
     font-size: 10px;
     line-height: 1.55;
@@ -2238,8 +2319,8 @@ a:focus-visible {
 }
 
 .tipo-movimentacao-entrada {
-    background: #eff3e8;
-    color: #56642a;
+    background: var(--olive-wash);
+    color: var(--olive);
 }
 
 .tipo-movimentacao-saida,
@@ -2249,7 +2330,7 @@ a:focus-visible {
 }
 
 .tipo-movimentacao-ajuste {
-    background: #f8f2e7;
+    background: var(--gold-soft);
     color: #8a641c;
 }
 
@@ -2336,13 +2417,13 @@ a:focus-visible {
 }
 
 .retorno-estoque-sucesso {
-    background: #eff3e8;
-    color: #475624;
+    background: var(--olive-wash);
+    color: var(--olive);
 }
 
 .retorno-estoque-erro {
-    background: #fbefeb;
-    color: #8e4328;
+    background: var(--error-soft);
+    color: var(--error-ink);
 }
 
 @media (max-width: 1050px) {
@@ -2542,7 +2623,7 @@ a:focus-visible {
 
 .opcao-funcionario-venda input:checked + span {
     border-color: var(--olive);
-    background: #f0f2e9;
+    background: var(--olive-soft);
     color: var(--olive);
 }
 
@@ -2673,7 +2754,7 @@ a:focus-visible {
     margin: 0 0 14px;
     padding: 11px 12px;
     border-radius: 8px;
-    background: #f8f2e7;
+    background: var(--gold-soft);
     color: #765a26;
     font-size: 10px;
     line-height: 1.55;
@@ -2684,20 +2765,44 @@ a:focus-visible {
 }
 
 .retorno-vendas:not(:empty) {
-    margin-top: 14px;
-    padding: 11px 13px;
-    border-radius: 8px;
-    font-size: 10px;
+    position: fixed;
+    z-index: 20;
+    right: 22px;
+    bottom: 22px;
+    width: max-content;
+    max-width: min(390px, calc(100vw - 32px));
+    margin: 0;
+    padding: 13px 16px;
+    border: 1px solid var(--line);
+    border-left: 4px solid var(--olive);
+    border-radius: 10px;
+    box-shadow: 0 12px 32px rgba(35, 38, 28, 0.16);
+    font-size: 13px;
+    line-height: 1.5;
+    animation: entrada-toast 180ms ease-out;
 }
 
 .retorno-vendas-sucesso {
-    background: #eff3e8;
-    color: #475624;
+    background: var(--surface);
+    color: var(--olive);
 }
 
 .retorno-vendas-erro {
-    background: #fbefeb;
-    color: #8e4328;
+    background: var(--surface);
+    color: var(--error-ink);
+    border-left-color: var(--error-ink);
+}
+
+@keyframes entrada-toast {
+    from {
+        opacity: 0;
+        transform: translateY(8px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
 }
 
 .painel-historico-vendas {
@@ -2718,7 +2823,7 @@ a:focus-visible {
 
 .tabela-vendas {
     width: 100%;
-    min-width: 620px;
+    min-width: 790px;
     border-collapse: collapse;
     text-align: left;
 }
@@ -2761,6 +2866,34 @@ a:focus-visible {
 .tabela-vendas td small {
     margin-top: 4px;
     color: #5d5f56;
+    font-size: 10px;
+}
+
+.celula-situacao-venda {
+    min-width: 132px;
+}
+
+.celula-situacao-venda > span {
+    display: inline-flex;
+    padding: 4px 7px;
+    border-radius: 20px;
+    font-size: 10px;
+    font-weight: 650;
+}
+
+.selo-venda-concluida {
+    background: var(--olive-wash);
+    color: var(--olive);
+}
+
+.selo-venda-cancelada {
+    background: var(--error-soft);
+    color: var(--error-ink);
+}
+
+.botao-cancelar-venda {
+    display: block;
+    margin-top: 6px;
     font-size: 10px;
 }
 
@@ -3113,7 +3246,7 @@ a:focus-visible {
 
 .mensagem-formulario-erro,
 .mensagem-financeira-erro {
-    color: #8e4328;
+    color: var(--error-ink);
 }
 
 .mensagem-financeira-sucesso {
