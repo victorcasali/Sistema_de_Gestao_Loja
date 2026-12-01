@@ -2,38 +2,45 @@
     font-family: "Segoe UI", Arial, sans-serif;
     color: var(--ink);
     background: var(--page);
+    color-scheme: light;
     font-synthesis: none;
     text-rendering: optimizeLegibility;
     --olive: #56642a;
     --gold: #b07e1e;
     --clay: #a0522d;
     --sand: #b49c7c;
-    --olive-soft: #f0f2e9;
-    --olive-ring: #eff2e7;
-    --olive-wash: #eff3e8;
+    --olive-soft: #e8ecdf;
+    --olive-ring: #e5ead9;
+    --olive-wash: #e8eddf;
     --gold-soft: #f8f2e7;
     --clay-soft: #f7eeea;
     --error-soft: #fbefeb;
     --error-ink: #8e4328;
     --ink: #292b24;
     --muted: #85867e;
-    --line: #ecece6;
+    --line: #e2e7d8;
     --surface: #ffffff;
-    --page: #f7f7f4;
+    --surface-soft: #f2f4eb;
+    --page: #eef1e7;
 }
 
-:root[data-tema="vermelho"] {
+:root[data-tema="cigana"] {
     --olive: #C81E1E;
     --gold: #F4B41A;
     --clay: #5A0E12;
-    --olive-soft: #fff0ed;
-    --olive-ring: #ffe4df;
-    --olive-wash: #fff0eb;
-    --gold-soft: #fff6df;
-    --clay-soft: #f7e9e9;
+    --ink: #35191b;
+    --muted: #806b6a;
+    --line: #c9938e;
+    --surface: #f0d9d5;
+    --surface-soft: #e7c7c2;
+    --olive-soft: #e9c2bd;
+    --olive-ring: #dba7a0;
+    --olive-wash: #ddb5af;
+    --gold-soft: #f3dda9;
+    --clay-soft: #d9a8a4;
     --error-soft: #f9e8e8;
     --error-ink: #5A0E12;
-    --page: #FFF8F0;
+    --page: #dcb9b4;
 }
 
 * {
@@ -94,39 +101,33 @@ a:focus-visible {
     width: 256px;
     flex-direction: column;
     padding: 28px 18px 18px;
-    border-right: 1px solid #eeeee8;
+    border-right: 1px solid var(--line);
     background: var(--surface);
 }
 
 .marca {
     display: flex;
     align-items: center;
-    gap: 12px;
-    padding: 0 8px;
+    gap: 11px;
+    padding: 10px;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: var(--surface);
+    transition: border-color 140ms ease, background-color 140ms ease;
 }
 
 .simbolo-marca {
-    position: relative;
     display: grid;
-    width: 46px;
-    height: 46px;
+    width: 42px;
+    height: 42px;
     flex: 0 0 auto;
-    overflow: hidden;
     place-items: center;
-    border: 1px solid rgba(255, 255, 255, 0.42);
-    border-radius: 12px;
-    background: var(--olive);
 }
 
 .logo-marca {
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    width: 88px;
-    height: 88px;
-    max-width: none;
-    transform: translate(-50%, -50%);
-    object-fit: cover;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
 }
 
 .texto-marca,
@@ -235,8 +236,7 @@ a:focus-visible {
     border-top: 1px solid var(--line);
 }
 
-.avatar-perfil,
-.avatar-barra-superior {
+.avatar-perfil {
     display: block;
     width: 35px;
     height: 35px;
@@ -313,11 +313,6 @@ a:focus-visible {
     font-size: 11px;
 }
 
-.avatar-barra-superior {
-    width: 32px;
-    height: 32px;
-}
-
 .botao-alternar-tema {
     display: inline-flex;
     min-height: 34px;
@@ -350,6 +345,58 @@ a:focus-visible {
 
 .botao-alternar-tema circle {
     fill: currentColor;
+}
+
+.seletor-tema {
+    position: relative;
+}
+
+.menu-temas {
+    position: absolute;
+    z-index: 15;
+    top: calc(100% + 9px);
+    right: 0;
+    display: grid;
+    width: 164px;
+    gap: 4px;
+    padding: 7px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--surface);
+    box-shadow: 0 12px 32px rgba(35, 38, 28, 0.16);
+}
+
+.menu-temas[hidden] {
+    display: none;
+}
+
+.menu-temas button {
+    display: grid;
+    width: 100%;
+    gap: 3px;
+    padding: 10px 11px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--ink);
+    cursor: pointer;
+    text-align: left;
+}
+
+.menu-temas button:hover,
+.menu-temas button[aria-pressed="true"] {
+    background: var(--olive-soft);
+    color: var(--olive);
+}
+
+.menu-temas button span {
+    font-size: 12px;
+    font-weight: 650;
+}
+
+.menu-temas button small {
+    color: var(--muted);
+    font-size: 10px;
 }
 
 .botao-menu-movel,
@@ -3427,4 +3474,477 @@ a:focus-visible {
     .paginacao-vendas span {
         font-size: 9px;
     }
+}
+
+.painel-reset {
+    max-width: 760px;
+    margin-top: 16px;
+    padding: 22px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--surface);
+}
+
+.aviso-reset {
+    margin-top: 16px;
+}
+
+.confirmacao-reset {
+    display: flex;
+    align-items: flex-start;
+    gap: 9px;
+    margin: 0 0 15px;
+    color: var(--ink);
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.confirmacao-reset input {
+    flex: 0 0 auto;
+    margin: 2px 0 0;
+    accent-color: var(--olive);
+}
+
+.acoes-reset {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.botao-perigo {
+    min-height: 40px;
+    padding: 0 14px;
+    border: 1px solid var(--clay);
+    border-radius: 8px;
+    background: var(--clay);
+    color: #fff;
+    cursor: pointer;
+    font-size: 12px;
+    font-weight: 650;
+    transition: filter 140ms ease, opacity 140ms ease;
+}
+
+.botao-perigo:hover:not(:disabled) {
+    filter: brightness(0.88);
+}
+
+.botao-perigo:disabled {
+    cursor: not-allowed;
+    opacity: 0.55;
+}
+
+.mensagem-reset:not(:empty) {
+    margin-top: 14px;
+    padding: 11px 13px;
+    border-radius: 8px;
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.mensagem-reset-sucesso {
+    background: #f0f4e9;
+    color: #475624;
+}
+
+.mensagem-reset-erro {
+    background: var(--error-soft);
+    color: var(--error-ink);
+}
+
+.mensagem-reset-aviso {
+    background: #fbf5e9;
+    color: #55431f;
+}
+
+:root[data-tema="cigana"] .menu-lateral {
+    border-right-color: #e7c7b9;
+    background: #fff8f0;
+}
+
+:root[data-tema="cigana"] .marca {
+    border-color: #e7c7b9;
+    background: #fff4e9;
+}
+
+:root[data-tema="cigana"] .link-navegacao:hover {
+    background: #f8e9e3;
+}
+
+:root[data-tema="cigana"] .link-navegacao.ativo {
+    background: #f8e5df;
+    color: #5A0E12;
+    box-shadow: inset 3px 0 0 #F4B41A;
+}
+
+:root[data-tema="cigana"] .faixa-boas-vindas {
+    background: linear-gradient(120deg, #5A0E12 0%, #C81E1E 72%, #a51419 100%);
+}
+
+:root[data-tema="cigana"] .botao-principal {
+    background: #C81E1E;
+}
+
+:root[data-tema="cigana"] .botao-principal:hover {
+    background: #5A0E12;
+}
+
+:root[data-tema="cigana"] .botao-perigo {
+    border-color: #5A0E12;
+    background: #5A0E12;
+}
+
+:root[data-tema="escuro"] {
+    color-scheme: dark;
+    --olive: #a7bd76;
+    --gold: #e5bf68;
+    --clay: #d79676;
+    --olive-soft: #2c3826;
+    --olive-ring: #39462f;
+    --olive-wash: #27372a;
+    --gold-soft: #39311f;
+    --clay-soft: #3a2a25;
+    --error-soft: #3d2525;
+    --error-ink: #ffb8aa;
+    --ink: #f1eee7;
+    --muted: #b2b5aa;
+    --line: #3b4238;
+    --surface: #20251f;
+    --surface-soft: #292f28;
+    --page: #141813;
+}
+
+:root[data-tema="escuro"] body {
+    background: var(--page);
+    color: var(--ink);
+}
+
+:root[data-tema="escuro"] .menu-lateral,
+:root[data-tema="escuro"] .barra-superior,
+:root[data-tema="escuro"] .marca,
+:root[data-tema="escuro"] .painel,
+:root[data-tema="escuro"] [class*="painel-"],
+:root[data-tema="escuro"] [class*="cartao-"],
+:root[data-tema="escuro"] .lista-produtos,
+:root[data-tema="escuro"] .busca-produtos,
+:root[data-tema="escuro"] .filtro-produtos,
+:root[data-tema="escuro"] .painel-reset,
+:root[data-tema="escuro"] .painel-relatorios,
+:root[data-tema="escuro"] .painel-backup,
+:root[data-tema="escuro"] .secao-reserva,
+:root[data-tema="escuro"] .linha-item-venda {
+    border-color: var(--line);
+    background: var(--surface);
+}
+
+:root[data-tema="escuro"] .barra-superior {
+    background: rgba(20, 24, 19, 0.96);
+}
+
+:root[data-tema="escuro"] .marca {
+    background: var(--surface-soft);
+}
+
+:root[data-tema="escuro"] .link-navegacao:hover {
+    background: var(--surface-soft);
+    color: var(--olive);
+}
+
+:root[data-tema="escuro"] .link-navegacao.ativo {
+    background: var(--olive-soft);
+    color: var(--olive);
+}
+
+:root[data-tema="escuro"] .faixa-boas-vindas {
+    background: linear-gradient(120deg, #344329 0%, #293424 72%, #222b20 100%);
+    color: #fff;
+}
+
+:root[data-tema="escuro"] .faixa-boas-vindas :is(h2, p, span) {
+    color: #fff;
+}
+
+:root[data-tema="escuro"] .faixa-boas-vindas .rotulo-boas-vindas {
+    color: #d7ddc6;
+}
+
+:root[data-tema="escuro"] .botao-alternar-tema,
+:root[data-tema="escuro"] .menu-temas,
+:root[data-tema="escuro"] .botao-menu-movel,
+:root[data-tema="escuro"] .botao-secundario,
+:root[data-tema="escuro"] .botao-fechar-icone,
+:root[data-tema="escuro"] .campo-formulario input,
+:root[data-tema="escuro"] .campo-formulario select,
+:root[data-tema="escuro"] .campo-formulario textarea,
+:root[data-tema="escuro"] .filtro-historico-estoque select,
+:root[data-tema="escuro"] .filtro-produtos select,
+:root[data-tema="escuro"] .busca-produtos input,
+:root[data-tema="escuro"] #arquivo-backup {
+    border-color: var(--line);
+    background: var(--surface-soft);
+    color: var(--ink);
+}
+
+:root[data-tema="escuro"] .botao-principal {
+    border-color: #56642a;
+    background: #56642a;
+    color: #fff;
+}
+
+:root[data-tema="escuro"] .botao-principal:hover {
+    background: #46521f;
+}
+
+:root[data-tema="escuro"] .botao-secundario:hover {
+    border-color: var(--gold);
+    background: #343b30;
+    color: var(--ink);
+}
+
+:root[data-tema="escuro"] .botao-perigo {
+    border-color: #702b2c;
+    background: #702b2c;
+    color: #fff;
+}
+
+:root[data-tema="escuro"] table th {
+    border-color: var(--line);
+    background: #2a3029;
+}
+
+:root[data-tema="escuro"] table td {
+    border-color: var(--line);
+}
+
+:root[data-tema="escuro"] .icone-indicador-areia,
+:root[data-tema="escuro"] .miniatura-produto,
+:root[data-tema="escuro"] .imagem-produto-reserva,
+:root[data-tema="escuro"] .icone-vazio,
+:root[data-tema="escuro"] .item-alerta-estoque,
+:root[data-tema="escuro"] .item-alerta-estoque.abaixo-do-minimo,
+:root[data-tema="escuro"] .linha-item-venda {
+    background: var(--surface-soft);
+}
+
+:root[data-tema="escuro"] .aviso-backup,
+:root[data-tema="escuro"] .aviso-vendas,
+:root[data-tema="escuro"] .aviso-financeiro,
+:root[data-tema="escuro"] .aviso-financeiro-erro,
+:root[data-tema="escuro"] .painel-despesas-informativas,
+:root[data-tema="escuro"] .mensagem-backup-aviso,
+:root[data-tema="escuro"] .mensagem-reset-aviso {
+    background: var(--gold-soft);
+    color: #f0d99f;
+}
+
+:root[data-tema="escuro"] :is(
+    .retorno-produtos-sucesso,
+    .mensagem-formulario-sucesso,
+    .retorno-estoque-sucesso,
+    .retorno-vendas-sucesso,
+    .mensagem-financeira-sucesso,
+    .mensagem-backup-sucesso,
+    .mensagem-reset-sucesso
+) {
+    background: #26372a;
+    color: #c1e2bd;
+}
+
+:root[data-tema="escuro"] :is(
+    .retorno-produtos-erro,
+    .mensagem-formulario-erro,
+    .erro-painel,
+    .mensagem-relatorios,
+    .mensagem-backup-erro,
+    .mensagem-reset-erro,
+    .retorno-estoque-erro,
+    .retorno-vendas-erro,
+    .mensagem-financeira-erro,
+    .selo-venda-cancelada
+) {
+    background: var(--error-soft);
+    color: var(--error-ink);
+}
+
+:root[data-tema="escuro"] .conteudo-pagina :is(
+    h1, h2, h3, p, strong, span, small, label, td, th, li, button, a
+) {
+    color: var(--ink);
+}
+
+:root[data-tema="escuro"] :is(
+    .rotulo-superior,
+    .rotulo-menu,
+    .rotulo-indicador,
+    .acao-textual,
+    .previa-variacoes,
+    .status-produto-ativo,
+    .tipo-movimentacao-entrada,
+    .tipo-movimentacao-ajuste,
+    .tipo-movimentacao-venda,
+    .tipo-movimentacao-saida,
+    .tipo-movimentacao-perda,
+    .selo-venda-concluida,
+    .valor-despesa,
+    .menu-temas button[aria-pressed="true"]
+) {
+    color: var(--olive) !important;
+}
+
+:root[data-tema="escuro"] .menu-temas button[aria-pressed="true"] {
+    background: var(--olive-soft);
+}
+
+:root[data-tema="escuro"] .menu-temas button small,
+:root[data-tema="escuro"] .data-atual,
+:root[data-tema="escuro"] .descricao-pagina,
+:root[data-tema="escuro"] .texto-marca small {
+    color: var(--muted);
+}
+
+:root[data-tema="escuro"] .status-produto-inativo,
+:root[data-tema="escuro"] .tipo-movimentacao-ajuste {
+    background: var(--gold-soft);
+}
+
+:root[data-tema="escuro"] .tipo-movimentacao-entrada,
+:root[data-tema="escuro"] .tipo-movimentacao-venda,
+:root[data-tema="escuro"] .selo-venda-concluida {
+    background: var(--olive-wash);
+}
+
+:root[data-tema="escuro"] .tipo-movimentacao-saida,
+:root[data-tema="escuro"] .tipo-movimentacao-perda {
+    background: var(--clay-soft);
+}
+
+:root[data-tema="escuro"] .erro-armazenamento,
+:root[data-tema="escuro"] .retorno-vendas-erro,
+:root[data-tema="escuro"] .retorno-vendas-sucesso {
+    background: var(--surface);
+}
+
+:root[data-tema="escuro"] .campo-formulario input::placeholder,
+:root[data-tema="escuro"] .campo-formulario textarea::placeholder,
+:root[data-tema="escuro"] .busca-produtos input::placeholder {
+    color: #a0a69a;
+    opacity: 1;
+}
+
+:root[data-tema="escuro"] .painel-reset .confirmacao-reset,
+:root[data-tema="escuro"] .painel-reset .cabecalho-secao-backup p {
+    color: var(--muted);
+}
+
+:root[data-tema="escuro"] .faixa-boas-vindas :is(h2, p, span) {
+    color: #fff;
+}
+
+:root[data-tema="escuro"] .faixa-boas-vindas .rotulo-boas-vindas {
+    color: #d7ddc6;
+}
+
+:root[data-tema="escuro"] .botao-principal,
+:root[data-tema="escuro"] .botao-perigo {
+    color: #fff;
+}
+
+:root[data-tema="escuro"] :is(
+    .retorno-produtos-sucesso,
+    .mensagem-formulario-sucesso,
+    .retorno-estoque-sucesso,
+    .retorno-vendas-sucesso,
+    .mensagem-financeira-sucesso,
+    .mensagem-backup-sucesso,
+    .mensagem-reset-sucesso
+) {
+    color: #c1e2bd;
+}
+
+:root[data-tema="escuro"] :is(
+    .retorno-produtos-erro,
+    .mensagem-formulario-erro,
+    .erro-painel,
+    .mensagem-relatorios,
+    .mensagem-backup-erro,
+    .mensagem-reset-erro,
+    .retorno-estoque-erro,
+    .retorno-vendas-erro,
+    .mensagem-financeira-erro,
+    .selo-venda-cancelada
+) {
+    color: var(--error-ink);
+}
+
+:root[data-tema="escuro"] :is(
+    .aviso-backup,
+    .aviso-vendas,
+    .aviso-financeiro,
+    .painel-despesas-informativas,
+    .mensagem-backup-aviso,
+    .mensagem-reset-aviso
+) {
+    color: #f0d99f;
+}
+
+:root[data-tema="escuro"] :is(.aviso-financeiro-erro, .mensagem-relatorios) {
+    color: var(--error-ink);
+}
+
+:root[data-tema="escuro"] .link-navegacao {
+    color: var(--muted);
+}
+
+:root[data-tema="escuro"] .link-navegacao.ativo,
+:root[data-tema="escuro"] .link-navegacao:hover {
+    color: var(--olive);
+}
+
+:root[data-tema="escuro"] .indicador-offline,
+:root[data-tema="escuro"] .caminho-navegacao,
+:root[data-tema="escuro"] .caminho-navegacao strong,
+:root[data-tema="escuro"] .separador-caminho,
+:root[data-tema="escuro"] .mais-perfil {
+    color: var(--muted);
+}
+
+:root[data-tema="escuro"] .logo-marca {
+    mix-blend-mode: multiply;
+}
+
+:root[data-tema="escuro"] .periodo-painel,
+:root[data-tema="escuro"] .contagem-estoque {
+    background: var(--olive-soft);
+    color: var(--ink);
+}
+
+:root[data-tema="escuro"] .icone-alerta-painel {
+    background: var(--clay-soft);
+    color: var(--clay);
+}
+
+:root[data-tema="escuro"] .selecao-funcionario-venda legend {
+    color: var(--ink);
+}
+
+:root[data-tema="escuro"] .opcao-funcionario-venda span {
+    border-color: var(--line);
+    background: var(--surface-soft);
+    color: var(--ink);
+}
+
+:root[data-tema="escuro"] .opcao-funcionario-venda input:checked + span {
+    border-color: var(--olive);
+    background: var(--olive-soft);
+    color: var(--olive);
+}
+
+:root[data-tema="escuro"] .saldo-atual-estoque,
+:root[data-tema="escuro"] #inventory-variation {
+    border-color: var(--line);
+    background: var(--surface-soft);
+    color: var(--ink);
+}
+
+:root[data-tema="escuro"] .estoque-item-venda {
+    color: var(--muted);
 }

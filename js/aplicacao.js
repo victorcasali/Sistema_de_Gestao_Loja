@@ -50,28 +50,40 @@ const navigationLinks = document.querySelectorAll(".link-navegacao");
 const menuToggle = document.querySelector("#menu-toggle");
 const sidebarBackdrop = document.querySelector("#fundo-menu-lateral");
 const themeToggle = document.querySelector("#alternar-tema");
+const themeMenu = document.querySelector("#menu-temas");
+const themeOptions = themeMenu.querySelectorAll("[data-selecionar-tema]");
 const themeColor = document.querySelector('meta[name="theme-color"]');
 
 function aplicarTema(tema) {
-    const temaVermelho = tema === "vermelho";
-    document.documentElement.dataset.tema = temaVermelho ? "vermelho" : "oliva";
-    themeToggle.setAttribute("aria-pressed", String(temaVermelho));
-    themeToggle.setAttribute(
-        "aria-label",
-        temaVermelho ? "Ativar paleta verde e oliva" : "Ativar paleta vermelha"
-    );
-    themeToggle.title = temaVermelho ? "Ativar paleta verde e oliva" : "Ativar paleta vermelha";
-    themeColor.content = temaVermelho ? "#C81E1E" : "#56642a";
+    const temaAtual = ["padrao", "cigana", "escuro"].includes(tema) ? tema : "padrao";
+    const coresTema = {
+        padrao: "#56642a",
+        cigana: "#C81E1E",
+        escuro: "#141813"
+    };
+
+    document.documentElement.dataset.tema = temaAtual;
+    themeColor.content = coresTema[temaAtual];
+    themeOptions.forEach((opcao) => {
+        opcao.setAttribute("aria-pressed", String(opcao.dataset.selecionarTema === temaAtual));
+    });
+}
+
+function definirMenuTemas(aberto) {
+    themeMenu.hidden = !aberto;
+    themeToggle.setAttribute("aria-expanded", String(aberto));
 }
 
 function lerTemaSalvo() {
     try {
-        return window.localStorage.getItem("tellus-sistema-tema") === "vermelho"
-            ? "vermelho"
-            : "oliva";
+        const temaSalvo = window.localStorage.getItem("tellus-sistema-tema");
+        if (temaSalvo === "vermelho" || temaSalvo === "cigana") {
+            return "cigana";
+        }
+        return temaSalvo === "escuro" ? "escuro" : "padrao";
     } catch (erro) {
         console.warn("A preferência de cores não pôde ser recuperada.", erro);
-        return "oliva";
+        return "padrao";
     }
 }
 
@@ -239,13 +251,33 @@ menuToggle.addEventListener("click", () => {
 sidebarBackdrop.addEventListener("click", () => definirMenuLateralAberto(false));
 
 themeToggle.addEventListener("click", () => {
-    const tema = document.documentElement.dataset.tema === "vermelho" ? "oliva" : "vermelho";
-    aplicarTema(tema);
-    try {
-        window.localStorage.setItem("tellus-sistema-tema", tema);
-    } catch (erro) {
-        console.warn("A preferência de cores só ficará ativa até fechar esta página.", erro);
-        themeToggle.title = "Cor alterada nesta página; não foi possível salvar a preferência.";
+    definirMenuTemas(themeMenu.hidden);
+});
+
+themeOptions.forEach((opcao) => {
+    opcao.addEventListener("click", () => {
+        const tema = opcao.dataset.selecionarTema;
+        aplicarTema(tema);
+        definirMenuTemas(false);
+        themeToggle.focus();
+        try {
+            window.localStorage.setItem("tellus-sistema-tema", tema);
+        } catch (erro) {
+            console.warn("A preferência de cores só ficará ativa até fechar esta página.", erro);
+        }
+    });
+});
+
+document.addEventListener("click", (event) => {
+    if (!event.target.closest(".seletor-tema")) {
+        definirMenuTemas(false);
+    }
+});
+
+document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && !themeMenu.hidden) {
+        definirMenuTemas(false);
+        themeToggle.focus();
     }
 });
 

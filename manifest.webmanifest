@@ -1,0 +1,19 @@
+{
+  "name": "Tellus Sistema",
+  "short_name": "Tellus",
+  "lang": "pt-BR",
+  "description": "Gestão local de produtos, estoque, vendas e relatórios.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f7f7f4",
+  "theme_color": "#56642a",
+  "icons": [
+    {
+      "src": "assets/img/tellus-sistema-icon.png",
+      "sizes": "64x64",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

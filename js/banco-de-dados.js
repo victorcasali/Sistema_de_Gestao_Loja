@@ -235,6 +235,69 @@ window.BancoDados = (() => {
         });
     }
 
+    function limparHistoricoMantendoEstoque() {
+        const date = new Date().toISOString();
+        return executarTransacao(
+            ["variations", "stockMovements", "sales", "saleItems", "expenses"],
+            "readwrite",
+            (transaction, setResult, abort, captureError) => {
+                const variationsRequest = transaction.objectStore("variations").getAll();
+                variationsRequest.onerror = () => captureError(
+                    variationsRequest.error || new Error("Não foi possível ler os saldos atuais.")
+                );
+                variationsRequest.onsuccess = () => {
+                    const openingMovements = [];
+                    for (const variation of variationsRequest.result) {
+                        const stock = Number(variation.stock);
+                        if (!Number.isFinite(stock) || stock < 0) {
+                            abort(new Error("Um saldo inválido impede a limpeza segura do histórico."));
+                            return;
+                        }
+                        openingMovements.push({
+                            id: gerarId(),
+                            productId: variation.productId,
+                            variationId: variation.id,
+                            type: "adjustment",
+                            quantity: stock,
+                            previousQuantity: 0,
+                            newQuantity: stock,
+                            reason: "Saldo de abertura após limpeza do histórico",
+                            date
+                        });
+                    }
+
+                    ["stockMovements", "sales", "saleItems", "expenses"].forEach((storeName) => {
+                        const request = transaction.objectStore(storeName).clear();
+                        request.onerror = () => captureError(
+                            request.error || new Error(`Não foi possível limpar ${storeName}.`)
+                        );
+                    });
+                    const movementStore = transaction.objectStore("stockMovements");
+                    openingMovements.forEach((movement) => {
+                        const request = movementStore.add(movement);
+                        request.onerror = () => captureError(
+                            request.error || new Error("Não foi possível registrar os saldos de abertura.")
+                        );
+                    });
+                    setResult({
+                        vendas: 0,
+                        itensVendidos: 0,
+                        despesas: 0,
+                        saldosDeAbertura: openingMovements.length
+                    });
+                };
+            }
+        );
+    }
+
+    function zerarSistema() {
+        const dadosVazios = {};
+        NOMES_ARMAZENAMENTOS.forEach((nomeArmazenamento) => {
+            dadosVazios[nomeArmazenamento] = [];
+        });
+        return restaurarDadosBackup(dadosVazios);
+    }
+
     function listarProdutos() {
         return executarTransacao(["products", "variations"], "readonly", (transaction, setResult) => {
             const productsRequest = transaction.objectStore("products").getAll();
@@ -929,6 +992,8 @@ window.BancoDados = (() => {
         salvarDespesa,
         exportarDadosBackup,
         restaurarDadosBackup,
+        limparHistoricoMantendoEstoque,
+        zerarSistema,
         obterEsquema,
         nomesArmazenamentos: NOMES_ARMAZENAMENTOS
     };

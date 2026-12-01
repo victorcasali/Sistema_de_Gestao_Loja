@@ -47,12 +47,98 @@ window.TelaConfiguracoes = (() => {
                 </form>
                 <div id="mensagem-backup" class="mensagem-backup" role="status" aria-live="polite"></div>
             </section>
+            <section class="painel-reset" aria-labelledby="titulo-reset">
+                <div class="cabecalho-secao-backup">
+                    <div>
+                        <h2 id="titulo-reset">Limpar dados do sistema</h2>
+                        <p>As limpezas são permanentes. Exporte e guarde um backup em outro local antes de continuar.</p>
+                    </div>
+                </div>
+                <div class="aviso-backup aviso-reset">
+                    <strong>Escolha com atenção</strong>
+                    <p>Limpar o histórico apaga vendas, despesas e movimentações antigas, mas mantém produtos e saldos atuais. Serão criados registros de saldo de abertura. Zerar o sistema apaga todos os dados.</p>
+                </div>
+                <label class="confirmacao-reset">
+                    <input id="confirmacao-backup-reset" type="checkbox">
+                    <span>Já exportei e guardei uma cópia do backup fora deste computador.</span>
+                </label>
+                <div class="acoes-reset">
+                    <button id="limpar-historico" class="botao-secundario" type="button" disabled>Limpar histórico e manter catálogo</button>
+                    <button id="zerar-sistema" class="botao-perigo" type="button" disabled>Zerar todos os dados</button>
+                </div>
+                <div id="mensagem-reset" class="mensagem-reset" role="status" aria-live="polite"></div>
+            </section>
             <footer class="rodape-pagina">Mantenha o arquivo de backup em um local seguro, fora deste dispositivo.</footer>
         `;
 
         raiz.querySelector("#exportar-backup").addEventListener("click", exportarBackup);
         raiz.querySelector("#arquivo-backup").addEventListener("change", selecionarArquivo);
         raiz.querySelector("#formulario-restaurar-backup").addEventListener("submit", restaurarBackup);
+        raiz.querySelector("#confirmacao-backup-reset").addEventListener("change", atualizarBotoesReset);
+        raiz.querySelector("#limpar-historico").addEventListener("click", () => executarLimpeza("historico"));
+        raiz.querySelector("#zerar-sistema").addEventListener("click", () => executarLimpeza("total"));
+    }
+
+    function atualizarBotoesReset() {
+        const permitido = raiz.querySelector("#confirmacao-backup-reset").checked;
+        raiz.querySelector("#limpar-historico").disabled = !permitido;
+        raiz.querySelector("#zerar-sistema").disabled = !permitido;
+    }
+
+    function definirMensagemReset(mensagem, tipo) {
+        if (!raiz || !raiz.isConnected) {
+            return;
+        }
+        const elemento = raiz.querySelector("#mensagem-reset");
+        elemento.textContent = mensagem;
+        elemento.className = mensagem ? `mensagem-reset mensagem-reset-${tipo}` : "mensagem-reset";
+    }
+
+    async function executarLimpeza(tipo) {
+        const limpezaTotal = tipo === "total";
+        const descricao = limpezaTotal
+            ? "Zerar todos os dados: produtos, variações, saldos, vendas, despesas e histórico."
+            : "Limpar vendas, despesas e movimentações, mantendo produtos e saldos atuais.";
+        const fraseExigida = limpezaTotal ? "ZERAR TUDO" : "LIMPAR HISTÓRICO";
+        const confirmacao = window.confirm(
+            `${descricao}\n\nEsta ação não pode ser desfeita. Confirme que guardou o backup antes de prosseguir.`
+        );
+        if (!confirmacao) {
+            definirMensagemReset("Operação cancelada. Nenhum dado foi alterado.", "aviso");
+            return;
+        }
+
+        const fraseDigitada = window.prompt(`Para confirmar, digite exatamente: ${fraseExigida}`);
+        if (fraseDigitada !== fraseExigida) {
+            definirMensagemReset("A confirmação não correspondeu. Nenhum dado foi alterado.", "aviso");
+            return;
+        }
+
+        const botoes = [raiz.querySelector("#limpar-historico"), raiz.querySelector("#zerar-sistema")];
+        botoes.forEach((botao) => {
+            botao.disabled = true;
+        });
+        definirMensagemReset("Aplicando a limpeza com segurança…", "aviso");
+        try {
+            if (limpezaTotal) {
+                await window.BancoDados.zerarSistema();
+                definirMensagemReset("Sistema zerado. Todos os registros foram removidos.", "sucesso");
+            } else {
+                const resultado = await window.BancoDados.limparHistoricoMantendoEstoque();
+                const saldosRegistrados = resultado.saldosDeAbertura;
+                definirMensagemReset(
+                    `Histórico limpo. Produtos e saldos foram mantidos; ${saldosRegistrados} ${saldosRegistrados === 1 ? "saldo de abertura foi registrado." : "saldos de abertura foram registrados."}`,
+                    "sucesso"
+                );
+            }
+        } catch (erro) {
+            definirMensagemReset(erro.message || "Não foi possível concluir a limpeza. Os dados foram mantidos.", "erro");
+        } finally {
+            if (raiz && raiz.isConnected) {
+                raiz.querySelector("#confirmacao-backup-reset").checked = false;
+                atualizarBotoesReset();
+            }
+        }
     }
 
     async function exportarBackup() {

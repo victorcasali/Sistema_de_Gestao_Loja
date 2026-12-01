@@ -22,7 +22,7 @@ O sistema foi preparado para funcionar localmente no Windows, sem serviços exte
 
 ## 2. Como abrir pela primeira vez
 
-1. Mantenha juntos `index.html` e as pastas `css`, `js` e `img`.
+1. Mantenha juntos `index.html`, `manifest.webmanifest` e as pastas `css`, `js` e `assets`.
 2. Dê dois cliques em `index.html` e abra com uma versão atual do Microsoft Edge ou Google Chrome.
 3. Use o menu lateral para navegar entre Dashboard, Produtos, Estoque, Vendas, Financeiro, Relatórios e Configurações.
 4. Cadastre os produtos e o saldo inicial antes de começar a registrar vendas.
@@ -30,9 +30,11 @@ O sistema foi preparado para funcionar localmente no Windows, sem serviços exte
 
 Não é necessário instalar extensões ou conectar-se à internet para usar os módulos. Evite mover a pasta do projeto depois de começar a cadastrar dados. A forma como navegadores tratam páginas abertas diretamente por arquivo pode variar; se mover ou copiar a pasta, confira os dados e restaure um backup quando necessário.
 
+No topo, **Cores** abre as opções **Cor padrão** (verde oliva), **Cor cigana** (vermelho e dourado) e **Modo escuro**. A escolha fica salva neste perfil do navegador.
+
 ## 3. Onde ficam os dados
 
-Os registros são guardados no IndexedDB do navegador e do perfil do Windows que abriu o sistema. Eles não ficam dentro do `README.md`, da pasta `img` nem de um arquivo de planilha.
+Os registros são guardados no IndexedDB do navegador e do perfil do Windows que abriu o sistema. Eles não ficam dentro do `README.md`, da pasta `assets` nem de um arquivo de planilha.
 
 Isso significa que:
 
@@ -213,41 +215,23 @@ Os computadores não sincronizam entre si. Escolha qual será o computador princ
 
 ## 12. Como zerar os dados ou o histórico
 
-**A versão atual não tem um botão de reset.** Antes de qualquer limpeza, exporte um backup e guarde uma cópia intocada.
-
-### Zerar todo o sistema
-
-O arquivo abaixo representa um backup vazio. Salve o conteúdo em um arquivo com extensão `.json`, selecione-o em **Configurações** e confirme a restauração. Isso apaga produtos, variações, quantidades, vendas, movimentações e despesas daquela instalação.
-
-```json
-{
-  "formato": "raiz-loja-backup",
-  "versao": 1,
-  "exportadoEm": "2026-12-01T00:00:00.000Z",
-  "dados": {
-    "products": [],
-    "variations": [],
-    "stockMovements": [],
-    "sales": [],
-    "saleItems": [],
-    "expenses": []
-  }
-}
-```
-
-O texto `raiz-loja-backup` é um identificador interno necessário para compatibilidade, não é o nome do programa.
+As opções ficam em **Configurações**. Antes de qualquer limpeza, exporte o backup JSON e guarde uma cópia fora do computador. O sistema pede uma confirmação e uma frase de segurança antes de executar a ação.
 
 ### Limpar o histórico e manter catálogo e saldo atual
 
-Não existe uma opção pronta para limpar somente o histórico. Se for necessário iniciar uma nova etapa mantendo os produtos e as quantidades atuais:
+1. Marque a confirmação de que o backup foi exportado e guardado.
+2. Escolha **Limpar histórico e manter catálogo**.
+3. Confirme o aviso e digite `LIMPAR HISTÓRICO`.
 
-1. Exporte um backup e faça uma cópia de segurança adicional.
-2. Edite **uma cópia** do JSON em um editor de texto.
-3. Mantenha `products` e `variations` sem alterações; isso conserva o cadastro e o saldo atual.
-4. Troque o conteúdo das listas `sales`, `saleItems`, `stockMovements` e `expenses` por `[]`.
-5. Salve como outro arquivo `.json`, importe-o e confirme somente depois de verificar que editou a cópia.
+Essa ação apaga vendas, itens vendidos, despesas e movimentações antigas. Produtos, variações e quantidades atuais permanecem. Para não deixar os saldos sem referência, o sistema registra uma movimentação de abertura para cada variação.
 
-Essa limpeza apaga o histórico financeiro e de estoque. As quantidades atuais permanecem, mas passam a ser o saldo de abertura sem o histórico anterior que explica como chegaram a esse número. Não use esse procedimento para corrigir uma venda isolada; cancele a venda no histórico e registre outra com os dados corretos.
+### Zerar todo o sistema
+
+1. Marque a confirmação de que o backup foi exportado e guardado.
+2. Escolha **Zerar todos os dados**.
+3. Confirme o aviso e digite `ZERAR TUDO`.
+
+Essa ação remove produtos, variações, quantidades, vendas, movimentações e despesas desta instalação. Ela não apaga o backup exportado.
 
 ## 13. Estrutura dos arquivos
 
@@ -256,7 +240,8 @@ Essa limpeza apaga o histórico financeiro e de estoque. As quantidades atuais p
 - `js/banco-de-dados.js`: abre o IndexedDB e grava ou consulta os registros.
 - `js/servico-produtos.js`, `js/servico-estoque.js`, `js/servico-vendas.js`, `js/servico-financeiro.js`, `js/servico-relatorios.js` e `js/servico-backup.js`: validações, cálculos e regras dos módulos.
 - `js/produtos.js`, `js/estoque.js`, `js/vendas.js`, `js/financeiro.js`, `js/painel.js`, `js/relatorios.js` e `js/configuracoes.js`: telas e interação com os serviços.
-- `img`: logos usadas na interface.
+- `assets/img`: logos, imagens da loja e arquivos oficiais de ícone do Tellus Sistema.
+- `manifest.webmanifest`: nome, cores e ícone usados pelo navegador ao reconhecer a identidade PWA.
 - `backup`: exemplos de arquivos de backup mantidos com o projeto; não substituem os backups reais exportados da loja.
 
 Não renomeie arquivos ou pastas sem atualizar os caminhos correspondentes em `index.html`.
@@ -275,8 +260,8 @@ Confira os campos obrigatórios, o estoque da variação escolhida e a mensagem 
 **Posso apagar os dados do navegador?**  
 Somente depois de exportar e conferir o backup. Limpar os dados do navegador pode apagar o IndexedDB.
 
-**O botão de ajuda poderia enviar um e-mail?**  
-Um botão desse tipo precisaria de um endereço oficial. Normalmente ele abriria um rascunho no programa de e-mail configurado; não enviaria uma mensagem diretamente nem garantiria envio offline.
+**Como pedir ajuda?**  
+Envie uma mensagem para `contato.victorconti@gmail.com` pelo seu aplicativo de e-mail. O Tellus Sistema não envia mensagens automaticamente.
 
 ---
 
