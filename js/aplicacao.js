@@ -69,6 +69,15 @@ function renderizarPagina(pageKey) {
     if (document.querySelector("#financeiro-root")) {
         window.TelaFinanceiro.desmontar();
     }
+    if (document.querySelector("#dashboard-root")) {
+        window.TelaPainel.desmontar();
+    }
+    if (document.querySelector("#relatorios-root")) {
+        window.TelaRelatorios.desmontar();
+    }
+    if (document.querySelector("#configuracoes-root")) {
+        window.TelaConfiguracoes.desmontar();
+    }
 
     navigationLinks.forEach((link) => {
         const isCurrentPage = link.dataset.page === pageKey;
@@ -86,28 +95,46 @@ function renderizarPagina(pageKey) {
     if (pageKey === "dashboard") {
         pageContent.innerHTML = dashboardContent;
         definirDataPagina();
+        window.TelaPainel.montar(document.querySelector("#dashboard-root"));
+        atualizarRodape();
         return;
     }
 
     if (pageKey === "produtos") {
         pageContent.innerHTML = '<div id="products-root"></div>';
         window.TelaProdutos.montar(document.querySelector("#products-root"));
+        atualizarRodape();
         return;
     }
 
     if (pageKey === "estoque") {
         pageContent.innerHTML = '<div id="inventory-root"></div>';
         window.TelaEstoque.montar(document.querySelector("#inventory-root"));
+        atualizarRodape();
         return;
     }
     if (pageKey === "vendas") {
         pageContent.innerHTML = '<div id="sales-root"></div>';
         window.TelaVendas.montar(document.querySelector("#sales-root"));
+        atualizarRodape();
         return;
     }
     if (pageKey === "financeiro") {
         pageContent.innerHTML = '<div id="financeiro-root"></div>';
         window.TelaFinanceiro.montar(document.querySelector("#financeiro-root"));
+        atualizarRodape();
+        return;
+    }
+    if (pageKey === "relatorios") {
+        pageContent.innerHTML = '<div id="relatorios-root"></div>';
+        window.TelaRelatorios.montar(document.querySelector("#relatorios-root"));
+        atualizarRodape();
+        return;
+    }
+    if (pageKey === "configuracoes") {
+        pageContent.innerHTML = '<div id="configuracoes-root"></div>';
+        window.TelaConfiguracoes.montar(document.querySelector("#configuracoes-root"));
+        atualizarRodape();
         return;
     }
 
@@ -129,6 +156,15 @@ function renderizarPagina(pageKey) {
     `;
 
     definirDataPagina();
+    atualizarRodape();
+    window.TelaPainel.montar(document.querySelector("#dashboard-root"));
+}
+
+function atualizarRodape() {
+    const textoRodape = `© ${new Date().getFullYear()} TerraSol Tec. Todos os direitos reservados. Desenvolvido por Victor Casali.`;
+    document.querySelectorAll(".rodape-pagina").forEach((rodape) => {
+        rodape.textContent = textoRodape;
+    });
 }
 
 function definirDataPagina() {
@@ -184,3 +220,5 @@ document.addEventListener("keydown", (event) => {
 });
 
 definirDataPagina();
+atualizarRodape();
+window.TelaPainel.montar(document.querySelector("#dashboard-root"));

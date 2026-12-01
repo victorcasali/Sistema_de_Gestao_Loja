@@ -1,0 +1,664 @@
+{
+  "formato": "raiz-loja-backup",
+  "versao": 1,
+  "exportadoEm": "2026-12-01T15:35:56.170Z",
+  "dados": {
+    "products": [
+      {
+        "id": "teste-produto",
+        "name": "Produto de teste",
+        "category": "Teste",
+        "code": "TST-01",
+        "codeKey": "tst-01",
+        "description": "Teste isolado",
+        "image": null,
+        "active": true
+      }
+    ],
+    "variations": [
+      {
+        "id": "teste-variacao",
+        "productId": "teste-produto",
+        "name": "Unidade",
+        "cost": 4,
+        "salePrice": 10,
+        "stock": 0,
+        "minimumStock": 1,
+        "unit": "un",
+        "active": true
+      }
+    ],
+    "stockMovements": [
+      {
+        "id": "pag-mov-1",
+        "date": "2026-12-01T15:35:26.347Z",
+        "productId": "teste-produto",
+        "variationId": "teste-variacao",
+        "type": "sale",
+        "quantity": 1,
+        "reason": "Teste paginação",
+        "saleId": "pag-venda-1"
+      },
+      {
+        "id": "pag-mov-10",
+        "date": "2026-12-01T15:35:17.347Z",
+        "productId": "teste-produto",
+        "variationId": "teste-variacao",
+        "type": "sale",
+        "quantity": 1,
+        "reason": "Teste paginação",
+        "saleId": "pag-venda-10"
+      },
+      {
+        "id": "pag-mov-11",
+        "date": "2026-12-01T15:35:16.347Z",
+        "productId": "teste-produto",
+        "variationId": "teste-variacao",
+        "type": "sale",
+        "quantity": 1,
+        "reason": "Teste paginação",
+        "saleId": "pag-venda-11"
+      },
+      {
+        "id": "pag-mov-12",
+        "date": "2026-12-01T15:35:15.347Z",
+        "productId": "teste-produto",
+        "variationId": "teste-variacao",
+        "type": "sale",
+        "quantity": 1,
+        "reason": "Teste paginação",
+        "saleId": "pag-venda-12"
+      },
+      {
+        "id": "pag-mov-13",
+        "date": "2026-12-01T15:35:14.347Z",
+        "productId": "teste-produto",
+        "variationId": "teste-variacao",
+        "type": "sale",
+        "quantity": 1,
+        "reason": "Teste paginação",
+        "saleId": "pag-venda-13"
+      },
+      {
+        "id": "pag-mov-14",
+        "date": "2026-12-01T15:35:13.347Z",
+        "productId": "teste-produto",
+        "variationId": "teste-variacao",
+        "type": "sale",
+        "quantity": 1,
+        "reason": "Teste paginação",
+        "saleId": "pag-venda-14"
+      },
+      {
+        "id": "pag-mov-15",
+        "date": "2026-12-01T15:35:12.347Z",
+        "productId": "teste-produto",
+        "variationId": "teste-variacao",
+        "type": "sale",
+        "quantity": 1,
+        "reason": "Teste paginação",
+        "saleId": "pag-venda-15"
+      },
+      {
+        "id": "pag-mov-16",
+        "date": "2026-12-01T15:35:11.347Z",
+        "productId": "teste-produto",
+        "variationId": "teste-variacao",
+        "type": "sale",
+        "quantity": 1,
+        "reason": "Teste paginação",
+        "saleId": "pag-venda-16"
+      },
+      {
+        "id": "pag-mov-2",
+        "date": "2026-12-01T15:35:25.347Z",
+        "productId": "teste-produto",
+        "variationId": "teste-variacao",
+        "type": "sale",
+        "quantity": 1,
+        "reason": "Teste paginação",
+        "saleId": "pag-venda-2"
+      },
+      {
+        "id": "pag-mov-3",
+        "date": "2026-12-01T15:35:24.347Z",
+        "productId": "teste-produto",
+        "variationId": "teste-variacao",
+        "type": "sale",
+        "quantity": 1,
+        "reason": "Teste paginação",
+        "saleId": "pag-venda-3"
+      },
+      {
+        "id": "pag-mov-4",
+        "date": "2026-12-01T15:35:23.347Z",
+        "productId": "teste-produto",
+        "variationId": "teste-variacao",
+        "type": "sale",
+        "quantity": 1,
+        "reason": "Teste paginação",
+        "saleId": "pag-venda-4"
+      },
+      {
+        "id": "pag-mov-5",
+        "date": "2026-12-01T15:35:22.347Z",
+        "productId": "teste-produto",
+        "variationId": "teste-variacao",
+        "type": "sale",
+        "quantity": 1,
+        "reason": "Teste paginação",
+        "saleId": "pag-venda-5"
+      },
+      {
+        "id": "pag-mov-6",
+        "date": "2026-12-01T15:35:21.347Z",
+        "productId": "teste-produto",
+        "variationId": "teste-variacao",
+        "type": "sale",
+        "quantity": 1,
+        "reason": "Teste paginação",
+        "saleId": "pag-venda-6"
+      },
+      {
+        "id": "pag-mov-7",
+        "date": "2026-12-01T15:35:20.347Z",
+        "productId": "teste-produto",
+        "variationId": "teste-variacao",
+        "type": "sale",
+        "quantity": 1,
+        "reason": "Teste paginação",
+        "saleId": "pag-venda-7"
+      },
+      {
+        "id": "pag-mov-8",
+        "date": "2026-12-01T15:35:19.347Z",
+        "productId": "teste-produto",
+        "variationId": "teste-variacao",
+        "type": "sale",
+        "quantity": 1,
+        "reason": "Teste paginação",
+        "saleId": "pag-venda-8"
+      },
+      {
+        "id": "pag-mov-9",
+        "date": "2026-12-01T15:35:18.347Z",
+        "productId": "teste-produto",
+        "variationId": "teste-variacao",
+        "type": "sale",
+        "quantity": 1,
+        "reason": "Teste paginação",
+        "saleId": "pag-venda-9"
+      }
+    ],
+    "sales": [
+      {
+        "id": "pag-venda-1",
+        "date": "2026-12-01T15:35:26.347Z",
+        "customer": "Cliente 1",
+        "paymentMethod": "pix",
+        "channel": "whatsapp",
+        "subtotal": 10,
+        "discountPercent": 0,
+        "discountAmount": 0,
+        "total": 10,
+        "status": "completed"
+      },
+      {
+        "id": "pag-venda-10",
+        "date": "2026-12-01T15:35:17.347Z",
+        "customer": "Cliente 10",
+        "paymentMethod": "pix",
+        "channel": "whatsapp",
+        "subtotal": 10,
+        "discountPercent": 0,
+        "discountAmount": 0,
+        "total": 10,
+        "status": "completed"
+      },
+      {
+        "id": "pag-venda-11",
+        "date": "2026-12-01T15:35:16.347Z",
+        "customer": "Cliente 11",
+        "paymentMethod": "pix",
+        "channel": "whatsapp",
+        "subtotal": 10,
+        "discountPercent": 0,
+        "discountAmount": 0,
+        "total": 10,
+        "status": "completed"
+      },
+      {
+        "id": "pag-venda-12",
+        "date": "2026-12-01T15:35:15.347Z",
+        "customer": "Cliente 12",
+        "paymentMethod": "pix",
+        "channel": "whatsapp",
+        "subtotal": 10,
+        "discountPercent": 0,
+        "discountAmount": 0,
+        "total": 10,
+        "status": "completed"
+      },
+      {
+        "id": "pag-venda-13",
+        "date": "2026-12-01T15:35:14.347Z",
+        "customer": "Cliente 13",
+        "paymentMethod": "pix",
+        "channel": "whatsapp",
+        "subtotal": 10,
+        "discountPercent": 0,
+        "discountAmount": 0,
+        "total": 10,
+        "status": "completed"
+      },
+      {
+        "id": "pag-venda-14",
+        "date": "2026-12-01T15:35:13.347Z",
+        "customer": "Cliente 14",
+        "paymentMethod": "pix",
+        "channel": "whatsapp",
+        "subtotal": 10,
+        "discountPercent": 0,
+        "discountAmount": 0,
+        "total": 10,
+        "status": "completed"
+      },
+      {
+        "id": "pag-venda-15",
+        "date": "2026-12-01T15:35:12.347Z",
+        "customer": "Cliente 15",
+        "paymentMethod": "pix",
+        "channel": "whatsapp",
+        "subtotal": 10,
+        "discountPercent": 0,
+        "discountAmount": 0,
+        "total": 10,
+        "status": "completed"
+      },
+      {
+        "id": "pag-venda-16",
+        "date": "2026-12-01T15:35:11.347Z",
+        "customer": "Cliente 16",
+        "paymentMethod": "pix",
+        "channel": "whatsapp",
+        "subtotal": 10,
+        "discountPercent": 0,
+        "discountAmount": 0,
+        "total": 10,
+        "status": "completed"
+      },
+      {
+        "id": "pag-venda-2",
+        "date": "2026-12-01T15:35:25.347Z",
+        "customer": "Cliente 2",
+        "paymentMethod": "pix",
+        "channel": "whatsapp",
+        "subtotal": 10,
+        "discountPercent": 0,
+        "discountAmount": 0,
+        "total": 10,
+        "status": "completed"
+      },
+      {
+        "id": "pag-venda-3",
+        "date": "2026-12-01T15:35:24.347Z",
+        "customer": "Cliente 3",
+        "paymentMethod": "pix",
+        "channel": "whatsapp",
+        "subtotal": 10,
+        "discountPercent": 0,
+        "discountAmount": 0,
+        "total": 10,
+        "status": "completed"
+      },
+      {
+        "id": "pag-venda-4",
+        "date": "2026-12-01T15:35:23.347Z",
+        "customer": "Cliente 4",
+        "paymentMethod": "pix",
+        "channel": "whatsapp",
+        "subtotal": 10,
+        "discountPercent": 0,
+        "discountAmount": 0,
+        "total": 10,
+        "status": "completed"
+      },
+      {
+        "id": "pag-venda-5",
+        "date": "2026-12-01T15:35:22.347Z",
+        "customer": "Cliente 5",
+        "paymentMethod": "pix",
+        "channel": "whatsapp",
+        "subtotal": 10,
+        "discountPercent": 0,
+        "discountAmount": 0,
+        "total": 10,
+        "status": "completed"
+      },
+      {
+        "id": "pag-venda-6",
+        "date": "2026-12-01T15:35:21.347Z",
+        "customer": "Cliente 6",
+        "paymentMethod": "pix",
+        "channel": "whatsapp",
+        "subtotal": 10,
+        "discountPercent": 0,
+        "discountAmount": 0,
+        "total": 10,
+        "status": "completed"
+      },
+      {
+        "id": "pag-venda-7",
+        "date": "2026-12-01T15:35:20.347Z",
+        "customer": "Cliente 7",
+        "paymentMethod": "pix",
+        "channel": "whatsapp",
+        "subtotal": 10,
+        "discountPercent": 0,
+        "discountAmount": 0,
+        "total": 10,
+        "status": "completed"
+      },
+      {
+        "id": "pag-venda-8",
+        "date": "2026-12-01T15:35:19.347Z",
+        "customer": "Cliente 8",
+        "paymentMethod": "pix",
+        "channel": "whatsapp",
+        "subtotal": 10,
+        "discountPercent": 0,
+        "discountAmount": 0,
+        "total": 10,
+        "status": "completed"
+      },
+      {
+        "id": "pag-venda-9",
+        "date": "2026-12-01T15:35:18.347Z",
+        "customer": "Cliente 9",
+        "paymentMethod": "pix",
+        "channel": "whatsapp",
+        "subtotal": 10,
+        "discountPercent": 0,
+        "discountAmount": 0,
+        "total": 10,
+        "status": "completed"
+      }
+    ],
+    "saleItems": [
+      {
+        "id": "pag-item-1",
+        "saleId": "pag-venda-1",
+        "productId": "teste-produto",
+        "variationId": "teste-variacao",
+        "quantity": 1,
+        "unitPrice": 10,
+        "total": 10,
+        "unitCost": 4
+      },
+      {
+        "id": "pag-item-10",
+        "saleId": "pag-venda-10",
+        "productId": "teste-produto",
+        "variationId": "teste-variacao",
+        "quantity": 1,
+        "unitPrice": 10,
+        "total": 10,
+        "unitCost": 4
+      },
+      {
+        "id": "pag-item-11",
+        "saleId": "pag-venda-11",
+        "productId": "teste-produto",
+        "variationId": "teste-variacao",
+        "quantity": 1,
+        "unitPrice": 10,
+        "total": 10,
+        "unitCost": 4
+      },
+      {
+        "id": "pag-item-12",
+        "saleId": "pag-venda-12",
+        "productId": "teste-produto",
+        "variationId": "teste-variacao",
+        "quantity": 1,
+        "unitPrice": 10,
+        "total": 10,
+        "unitCost": 4
+      },
+      {
+        "id": "pag-item-13",
+        "saleId": "pag-venda-13",
+        "productId": "teste-produto",
+        "variationId": "teste-variacao",
+        "quantity": 1,
+        "unitPrice": 10,
+        "total": 10,
+        "unitCost": 4
+      },
+      {
+        "id": "pag-item-14",
+        "saleId": "pag-venda-14",
+        "productId": "teste-produto",
+        "variationId": "teste-variacao",
+        "quantity": 1,
+        "unitPrice": 10,
+        "total": 10,
+        "unitCost": 4
+      },
+      {
+        "id": "pag-item-15",
+        "saleId": "pag-venda-15",
+        "productId": "teste-produto",
+        "variationId": "teste-variacao",
+        "quantity": 1,
+        "unitPrice": 10,
+        "total": 10,
+        "unitCost": 4
+      },
+      {
+        "id": "pag-item-16",
+        "saleId": "pag-venda-16",
+        "productId": "teste-produto",
+        "variationId": "teste-variacao",
+        "quantity": 1,
+        "unitPrice": 10,
+        "total": 10,
+        "unitCost": 4
+      },
+      {
+        "id": "pag-item-2",
+        "saleId": "pag-venda-2",
+        "productId": "teste-produto",
+        "variationId": "teste-variacao",
+        "quantity": 1,
+        "unitPrice": 10,
+        "total": 10,
+        "unitCost": 4
+      },
+      {
+        "id": "pag-item-3",
+        "saleId": "pag-venda-3",
+        "productId": "teste-produto",
+        "variationId": "teste-variacao",
+        "quantity": 1,
+        "unitPrice": 10,
+        "total": 10,
+        "unitCost": 4
+      },
+      {
+        "id": "pag-item-4",
+        "saleId": "pag-venda-4",
+        "productId": "teste-produto",
+        "variationId": "teste-variacao",
+        "quantity": 1,
+        "unitPrice": 10,
+        "total": 10,
+        "unitCost": 4
+      },
+      {
+        "id": "pag-item-5",
+        "saleId": "pag-venda-5",
+        "productId": "teste-produto",
+        "variationId": "teste-variacao",
+        "quantity": 1,
+        "unitPrice": 10,
+        "total": 10,
+        "unitCost": 4
+      },
+      {
+        "id": "pag-item-6",
+        "saleId": "pag-venda-6",
+        "productId": "teste-produto",
+        "variationId": "teste-variacao",
+        "quantity": 1,
+        "unitPrice": 10,
+        "total": 10,
+        "unitCost": 4
+      },
+      {
+        "id": "pag-item-7",
+        "saleId": "pag-venda-7",
+        "productId": "teste-produto",
+        "variationId": "teste-variacao",
+        "quantity": 1,
+        "unitPrice": 10,
+        "total": 10,
+        "unitCost": 4
+      },
+      {
+        "id": "pag-item-8",
+        "saleId": "pag-venda-8",
+        "productId": "teste-produto",
+        "variationId": "teste-variacao",
+        "quantity": 1,
+        "unitPrice": 10,
+        "total": 10,
+        "unitCost": 4
+      },
+      {
+        "id": "pag-item-9",
+        "saleId": "pag-venda-9",
+        "productId": "teste-produto",
+        "variationId": "teste-variacao",
+        "quantity": 1,
+        "unitPrice": 10,
+        "total": 10,
+        "unitCost": 4
+      }
+    ],
+    "expenses": [
+      {
+        "id": "pag-desp-1",
+        "date": "2026-12-01T15:35:26.347Z",
+        "description": "Despesa 1",
+        "category": "aluguel",
+        "amount": 1
+      },
+      {
+        "id": "pag-desp-10",
+        "date": "2026-12-01T15:35:17.347Z",
+        "description": "Despesa 10",
+        "category": "aluguel",
+        "amount": 1
+      },
+      {
+        "id": "pag-desp-11",
+        "date": "2026-12-01T15:35:16.347Z",
+        "description": "Despesa 11",
+        "category": "aluguel",
+        "amount": 1
+      },
+      {
+        "id": "pag-desp-12",
+        "date": "2026-12-01T15:35:15.347Z",
+        "description": "Despesa 12",
+        "category": "aluguel",
+        "amount": 1
+      },
+      {
+        "id": "pag-desp-13",
+        "date": "2026-12-01T15:35:14.347Z",
+        "description": "Despesa 13",
+        "category": "aluguel",
+        "amount": 1
+      },
+      {
+        "id": "pag-desp-14",
+        "date": "2026-12-01T15:35:13.347Z",
+        "description": "Despesa 14",
+        "category": "aluguel",
+        "amount": 1
+      },
+      {
+        "id": "pag-desp-15",
+        "date": "2026-12-01T15:35:12.347Z",
+        "description": "Despesa 15",
+        "category": "aluguel",
+        "amount": 1
+      },
+      {
+        "id": "pag-desp-16",
+        "date": "2026-12-01T15:35:11.347Z",
+        "description": "Despesa 16",
+        "category": "aluguel",
+        "amount": 1
+      },
+      {
+        "id": "pag-desp-2",
+        "date": "2026-12-01T15:35:25.347Z",
+        "description": "Despesa 2",
+        "category": "aluguel",
+        "amount": 1
+      },
+      {
+        "id": "pag-desp-3",
+        "date": "2026-12-01T15:35:24.347Z",
+        "description": "Despesa 3",
+        "category": "aluguel",
+        "amount": 1
+      },
+      {
+        "id": "pag-desp-4",
+        "date": "2026-12-01T15:35:23.347Z",
+        "description": "Despesa 4",
+        "category": "aluguel",
+        "amount": 1
+      },
+      {
+        "id": "pag-desp-5",
+        "date": "2026-12-01T15:35:22.347Z",
+        "description": "Despesa 5",
+        "category": "aluguel",
+        "amount": 1
+      },
+      {
+        "id": "pag-desp-6",
+        "date": "2026-12-01T15:35:21.347Z",
+        "description": "Despesa 6",
+        "category": "aluguel",
+        "amount": 1
+      },
+      {
+        "id": "pag-desp-7",
+        "date": "2026-12-01T15:35:20.347Z",
+        "description": "Despesa 7",
+        "category": "aluguel",
+        "amount": 1
+      },
+      {
+        "id": "pag-desp-8",
+        "date": "2026-12-01T15:35:19.347Z",
+        "description": "Despesa 8",
+        "category": "aluguel",
+        "amount": 1
+      },
+      {
+        "id": "pag-desp-9",
+        "date": "2026-12-01T15:35:18.347Z",
+        "description": "Despesa 9",
+        "category": "aluguel",
+        "amount": 1
+      }
+    ]
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "formato": "raiz-loja-backup",
+  "versao": 1,
+  "exportadoEm": "2026-12-01T15:33:13.022Z",
+  "dados": {
+    "products": [],
+    "variations": [],
+    "stockMovements": [],
+    "sales": [],
+    "saleItems": [],
+    "expenses": []
+  }
+}

@@ -190,6 +190,51 @@ window.BancoDados = (() => {
         });
     }
 
+    function exportarDadosBackup() {
+        return executarTransacao(NOMES_ARMAZENAMENTOS, "readonly", (transaction, setResult, abort, captureError) => {
+            const dados = {};
+            let pendentes = NOMES_ARMAZENAMENTOS.length;
+            NOMES_ARMAZENAMENTOS.forEach((nomeArmazenamento) => {
+                const request = transaction.objectStore(nomeArmazenamento).getAll();
+                request.onsuccess = () => {
+                    dados[nomeArmazenamento] = request.result;
+                    pendentes -= 1;
+                    if (pendentes === 0) {
+                        setResult(dados);
+                    }
+                };
+                request.onerror = () => captureError(
+                    request.error || new Error(`Não foi possível ler ${nomeArmazenamento} para o backup.`)
+                );
+            });
+        });
+    }
+
+    function restaurarDadosBackup(dados) {
+        if (!dados || NOMES_ARMAZENAMENTOS.some((nome) => !Array.isArray(dados[nome]))) {
+            throw new Error("O conteúdo do backup não possui todas as listas de dados esperadas.");
+        }
+
+        return executarTransacao(NOMES_ARMAZENAMENTOS, "readwrite", (transaction, setResult, abort, captureError) => {
+            const totais = {};
+            NOMES_ARMAZENAMENTOS.forEach((nomeArmazenamento) => {
+                const armazenamento = transaction.objectStore(nomeArmazenamento);
+                const limpeza = armazenamento.clear();
+                limpeza.onerror = () => captureError(
+                    limpeza.error || new Error(`Não foi possível preparar ${nomeArmazenamento} para restauração.`)
+                );
+                dados[nomeArmazenamento].forEach((registro) => {
+                    const gravacao = armazenamento.put(registro);
+                    gravacao.onerror = () => captureError(
+                        gravacao.error || new Error(`Não foi possível restaurar um registro de ${nomeArmazenamento}.`)
+                    );
+                });
+                totais[nomeArmazenamento] = dados[nomeArmazenamento].length;
+            });
+            setResult(totais);
+        });
+    }
+
     function listarProdutos() {
         return executarTransacao(["products", "variations"], "readonly", (transaction, setResult) => {
             const productsRequest = transaction.objectStore("products").getAll();
@@ -728,6 +773,8 @@ window.BancoDados = (() => {
         registrarMovimentacaoEstoque,
         salvarVendaComEstoque,
         salvarDespesa,
+        exportarDadosBackup,
+        restaurarDadosBackup,
         obterEsquema,
         nomesArmazenamentos: NOMES_ARMAZENAMENTOS
     };

@@ -12,10 +12,15 @@
     <script src="js/servico-estoque.js" defer></script>
     <script src="js/servico-vendas.js" defer></script>
     <script src="js/servico-financeiro.js" defer></script>
+    <script src="js/servico-relatorios.js" defer></script>
+    <script src="js/servico-backup.js" defer></script>
     <script src="js/produtos.js" defer></script>
     <script src="js/estoque.js" defer></script>
     <script src="js/vendas.js" defer></script>
     <script src="js/financeiro.js" defer></script>
+    <script src="js/painel.js" defer></script>
+    <script src="js/relatorios.js" defer></script>
+    <script src="js/configuracoes.js" defer></script>
     <script src="js/aplicacao.js" defer></script>
 </head>
 <body>    <a class="link-pular-conteudo" href="#main-content">Pular para o conteúdo</a>
@@ -27,8 +32,8 @@
                     <img class="logo-marca" src="img/Logo_Oficial_FundoEscurecido.png" alt="">
                 </span>
                 <span class="texto-marca">
-                    <strong>C-Tech</strong>
-                    <small>GESTÃO SIMPLES</small>
+                    <strong>Tellus Sistema</strong>
+                    <small>GESTÃO DE LOJA</small>
                 </span>
             </a>
 
@@ -89,6 +94,7 @@
             </header>
 
             <div class="conteudo-pagina" id="conteudo-pagina" aria-live="polite">
+                <div id="dashboard-root">
                 <section class="cabecalho-pagina">
                     <div>
                         <p class="rotulo-superior">VISÃO GERAL</p>
@@ -112,57 +118,58 @@
                 <section class="grade-indicadores" aria-label="Resumo da loja">
                     <article class="cartao-indicador">
                         <div class="topo-indicador"><span class="rotulo-indicador">Vendas de hoje</span><span class="icone-indicador icone-indicador-oliva" aria-hidden="true">↗</span></div>
-                        <strong class="valor-indicador">R$ 0,00</strong>
-                        <span class="nota-indicador">Nenhuma venda registrada</span>
+                        <strong class="valor-indicador" id="valor-vendas-hoje">Carregando…</strong>
+                        <span class="nota-indicador" id="detalhe-vendas-hoje">Consultando vendas de hoje.</span>
                     </article>
                     <article class="cartao-indicador">
-                        <div class="topo-indicador"><span class="rotulo-indicador">Produtos cadastrados</span><span class="icone-indicador icone-indicador-dourado" aria-hidden="true">◇</span></div>
-                        <strong class="valor-indicador">0</strong>
-                        <span class="nota-indicador">Seu catálogo começa aqui</span>
+                        <div class="topo-indicador"><span class="rotulo-indicador">Faturamento do mês</span><span class="icone-indicador icone-indicador-dourado" aria-hidden="true">R$</span></div>
+                        <strong class="valor-indicador" id="valor-faturamento-mes">Carregando…</strong>
+                        <span class="nota-indicador" id="detalhe-faturamento-mes">Vendas concluídas neste mês.</span>
                     </article>
                     <article class="cartao-indicador">
-                        <div class="topo-indicador"><span class="rotulo-indicador">Itens com estoque baixo</span><span class="icone-indicador icone-indicador-telha" aria-hidden="true">!</span></div>
-                        <strong class="valor-indicador">0</strong>
-                        <span class="nota-indicador">Tudo certo por enquanto</span>
+                        <div class="topo-indicador"><span class="rotulo-indicador">Despesas do mês</span><span class="icone-indicador icone-indicador-telha" aria-hidden="true">−</span></div>
+                        <strong class="valor-indicador" id="valor-despesas-mes">Carregando…</strong>
+                        <span class="nota-indicador" id="detalhe-despesas-mes">Consultando despesas do mês.</span>
                     </article>
                     <article class="cartao-indicador">
-                        <div class="topo-indicador"><span class="rotulo-indicador">A receber</span><span class="icone-indicador icone-indicador-areia" aria-hidden="true">R$</span></div>
-                        <strong class="valor-indicador">R$ 0,00</strong>
-                        <span class="nota-indicador">Resumo financeiro</span>
+                        <div class="topo-indicador"><span class="rotulo-indicador">Lucro bruto estimado</span><span class="icone-indicador icone-indicador-areia" aria-hidden="true">◇</span></div>
+                        <strong class="valor-indicador" id="valor-lucro-bruto-mes">Carregando…</strong>
+                        <span class="nota-indicador" id="detalhe-lucro-bruto-mes">Faturamento menos custo dos produtos vendidos.</span>
                     </article>
                 </section>
 
                 <section class="grade-painel">
                     <article class="painel painel-atividade">
                         <div class="cabecalho-painel">
-                            <div><h2>Atividade recente</h2><p>Movimentações da sua loja</p></div>
+                            <div><h2>Vendas de hoje</h2><p>Vendas concluídas neste dia</p></div>
                             <span class="periodo-painel">Hoje</span>
                         </div>
-                        <div class="estado-vazio">
+                        <div class="estado-vazio" id="lista-vendas-hoje" aria-live="polite">
                             <span class="icone-vazio" aria-hidden="true">
                                 <svg viewBox="0 0 24 24"><path d="M5 4h14v16H5zM8 8h8M8 12h8m-8 4h5"/></svg>
                             </span>
-                            <strong>Nenhuma atividade por aqui</strong>
-                            <span>Quando houver movimentações, elas aparecerão nesta área.</span>
+                            <strong>Carregando vendas de hoje</strong>
+                            <span>Os valores serão atualizados com os registros do sistema.</span>
                         </div>
                     </article>
 
                     <article class="painel painel-estoque">
                         <div class="cabecalho-painel">
                             <div><h2>Atenção ao estoque</h2><p>Produtos que precisam de reposição</p></div>
-                            <span class="contagem-estoque">0 itens</span>
+                            <span class="contagem-estoque" id="contagem-alertas-painel">Consultando…</span>
                         </div>
-                        <div class="estoque-vazio">
+                        <div class="estoque-vazio" id="lista-alertas-painel" aria-live="polite">
                             <span class="ilustracao-estoque" aria-hidden="true">
                                 <svg viewBox="0 0 48 48" fill="none"><path d="m24 5 17 9.5v19L24 43 7 33.5v-19L24 5Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="m7.5 15 16.5 9 16.5-9M24 24v19" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
                             </span>
-                            <strong>Seu estoque está tranquilo</strong>
-                            <span>Os alertas serão exibidos aqui quando você cadastrar produtos.</span>
+                            <strong>Consultando estoque</strong>
+                            <span>Os alertas usam as quantidades e os mínimos cadastrados.</span>
                         </div>
                     </article>
                 </section>
 
                 <footer class="rodape-pagina">Feito para simplificar o dia a dia da sua loja.</footer>
+                </div>
             </div>
         </main>
     </div>

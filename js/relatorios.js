@@ -1,0 +1,286 @@
+window.TelaRelatorios = (() => {
+    const tamanhoPagina = 15;
+    let raiz;
+    let dadosRelatorio;
+    let paginaVendas = 1;
+    let paginaDespesas = 1;
+    let paginaMovimentacoes = 1;
+
+    function escaparHTML(valor) {
+        const elemento = document.createElement("span");
+        elemento.textContent = String(valor ?? "");
+        return elemento.innerHTML;
+    }
+
+    function formatarMoeda(valor) {
+        return new Intl.NumberFormat("pt-BR", {
+            style: "currency",
+            currency: "BRL"
+        }).format(Number(valor) || 0);
+    }
+
+    function formatarData(valor, incluirHora) {
+        return new Intl.DateTimeFormat("pt-BR", incluirHora
+            ? { dateStyle: "short", timeStyle: "short" }
+            : { dateStyle: "short" }).format(new Date(valor));
+    }
+
+    function montarEstrutura() {
+        const hoje = new Date();
+        const primeiroDia = new Date(hoje.getFullYear(), hoje.getMonth(), 1);
+        raiz.innerHTML = `
+            <section class="cabecalho-pagina">
+                <div>
+                    <p class="rotulo-superior">CONSULTAS DA LOJA</p>
+                    <h1>Relatórios</h1>
+                    <p class="descricao-pagina">Consulte vendas, produtos, despesas e movimentações usando os registros da loja.</p>
+                </div>
+            </section>
+
+            <section class="painel-relatorios painel-periodo-relatorios" aria-labelledby="titulo-periodo-relatorios">
+                <div class="cabecalho-secao-relatorios">
+                    <div>
+                        <h2 id="titulo-periodo-relatorios">Período do relatório</h2>
+                        <p>As datas escolhidas são aplicadas a todas as tabelas abaixo.</p>
+                    </div>
+                </div>
+                <form id="formulario-periodo-relatorios" class="formulario-periodo-relatorios">
+                    <label class="campo-formulario">
+                        <span>Data inicial</span>
+                        <input id="relatorios-data-inicial" type="date" required>
+                    </label>
+                    <label class="campo-formulario">
+                        <span>Data final</span>
+                        <input id="relatorios-data-final" type="date" required>
+                    </label>
+                    <button class="botao-secundario" type="submit">Atualizar relatórios</button>
+                    <button id="exportar-csv-vendas" class="botao-principal" type="button" disabled>Exportar vendas para CSV</button>
+                </form>
+            </section>
+
+            <div id="mensagem-relatorios" class="mensagem-relatorios" role="status"></div>
+            <section class="grade-resumo-relatorios" aria-label="Resumo do período">
+                <article class="cartao-resumo-relatorio">
+                    <span>Vendas concluídas</span><strong id="resumo-quantidade-vendas">—</strong>
+                </article>
+                <article class="cartao-resumo-relatorio">
+                    <span>Faturamento</span><strong id="resumo-faturamento-vendas">—</strong>
+                </article>
+                <article class="cartao-resumo-relatorio">
+                    <span>Despesas registradas</span><strong id="resumo-valor-despesas">—</strong>
+                </article>
+                <article class="cartao-resumo-relatorio">
+                    <span>Movimentações</span><strong id="resumo-quantidade-movimentacoes">—</strong>
+                </article>
+            </section>
+
+            <div class="grade-relatorios">
+                <section class="painel-relatorios" aria-labelledby="titulo-vendas-canal">
+                    <div class="cabecalho-secao-relatorios"><div><h2 id="titulo-vendas-canal">Vendas por canal</h2><p>Quantidade de vendas e faturamento por canal.</p></div></div>
+                    <div id="relatorio-vendas-canal"></div>
+                </section>
+                <section class="painel-relatorios" aria-labelledby="titulo-produtos-vendidos">
+                    <div class="cabecalho-secao-relatorios"><div><h2 id="titulo-produtos-vendidos">Produtos mais vendidos</h2><p>Ordenados pela quantidade vendida no período.</p></div></div>
+                    <div id="relatorio-produtos-vendidos"></div>
+                </section>
+            </div>
+
+            <section class="painel-relatorios painel-tabela-relatorio" aria-labelledby="titulo-vendas-periodo">
+                <div class="cabecalho-secao-relatorios"><div><h2 id="titulo-vendas-periodo">Vendas no período</h2><p>Valores finais já consideram os descontos.</p></div></div>
+                <div id="relatorio-vendas-periodo"></div>
+            </section>
+            <section class="painel-relatorios painel-tabela-relatorio" aria-labelledby="titulo-despesas-periodo">
+                <div class="cabecalho-secao-relatorios"><div><h2 id="titulo-despesas-periodo">Despesas no período</h2><p>Compras de mercadorias aparecem aqui como despesas registradas.</p></div></div>
+                <div id="relatorio-despesas-periodo"></div>
+            </section>
+            <section class="painel-relatorios painel-tabela-relatorio" aria-labelledby="titulo-movimentacoes-periodo">
+                <div class="cabecalho-secao-relatorios"><div><h2 id="titulo-movimentacoes-periodo">Movimentações de estoque</h2><p>Inclui entradas, saídas, perdas, ajustes e baixas de vendas.</p></div></div>
+                <div id="relatorio-movimentacoes-periodo"></div>
+            </section>
+            <footer class="rodape-pagina">Os relatórios consultam somente os dados salvos neste dispositivo.</footer>
+        `;
+
+        raiz.querySelector("#relatorios-data-inicial").value = obterDataISO(primeiroDia);
+        raiz.querySelector("#relatorios-data-final").value = obterDataISO(hoje);
+        raiz.querySelector("#formulario-periodo-relatorios").addEventListener("submit", (evento) => {
+            evento.preventDefault();
+            atualizarRelatorios();
+        });
+        raiz.querySelector("#exportar-csv-vendas").addEventListener("click", exportarCSV);
+        raiz.addEventListener("click", trocarPagina);
+    }
+
+    function obterDataISO(data) {
+        const ano = data.getFullYear();
+        const mes = String(data.getMonth() + 1).padStart(2, "0");
+        const dia = String(data.getDate()).padStart(2, "0");
+        return `${ano}-${mes}-${dia}`;
+    }
+
+    function exibirVazio(mensagem) {
+        return `<div class="estado-vazio-relatorio"><strong>${mensagem}</strong></div>`;
+    }
+
+    function exibirTabela(cabecalhos, linhas, pagina, tipo) {
+        if (linhas.length === 0) {
+            return exibirVazio("Nenhum registro encontrado neste período.");
+        }
+
+        const quantidadePaginas = Math.ceil(linhas.length / tamanhoPagina);
+        const paginaAtual = Math.min(pagina, quantidadePaginas);
+        const inicio = (paginaAtual - 1) * tamanhoPagina;
+        const linhasVisiveis = linhas.slice(inicio, inicio + tamanhoPagina);
+        return `
+            <div class="area-tabela-relatorios">
+                <table class="tabela-relatorios">
+                    <thead><tr>${cabecalhos.map((cabecalho) => `<th>${cabecalho}</th>`).join("")}</tr></thead>
+                    <tbody>${linhasVisiveis.join("")}</tbody>
+                </table>
+            </div>
+            <nav class="paginacao-relatorios" aria-label="Paginação do relatório">
+                <span>Mostrando ${inicio + 1}–${Math.min(inicio + tamanhoPagina, linhas.length)} de ${linhas.length}</span>
+                <div>
+                    <button class="botao-secundario" type="button" data-pagina-relatorio="${tipo}" data-direcao="-1" ${paginaAtual <= 1 ? "disabled" : ""}>Anterior</button>
+                    <span>Página ${paginaAtual} de ${quantidadePaginas}</span>
+                    <button class="botao-secundario" type="button" data-pagina-relatorio="${tipo}" data-direcao="1" ${paginaAtual >= quantidadePaginas ? "disabled" : ""}>Próxima</button>
+                </div>
+            </nav>
+        `;
+    }
+
+    function renderizarResumo(dados) {
+        const faturamento = dados.vendas.reduce((soma, venda) => soma + (Number(venda.total) || 0), 0);
+        const totalDespesas = dados.despesas.reduce((soma, despesa) => soma + despesa.valor, 0);
+        raiz.querySelector("#resumo-quantidade-vendas").textContent = String(dados.vendas.length);
+        raiz.querySelector("#resumo-faturamento-vendas").textContent = formatarMoeda(faturamento);
+        raiz.querySelector("#resumo-valor-despesas").textContent = formatarMoeda(totalDespesas);
+        raiz.querySelector("#resumo-quantidade-movimentacoes").textContent = String(dados.movimentacoes.length);
+        raiz.querySelector("#exportar-csv-vendas").disabled = dados.vendas.length === 0;
+    }
+
+    function renderizarCanais(canais) {
+        const linhas = canais.map((canal) => `
+            <tr><td>${escaparHTML(canal.nome)}</td><td>${canal.quantidade}</td><td>${formatarMoeda(canal.total)}</td></tr>
+        `);
+        raiz.querySelector("#relatorio-vendas-canal").innerHTML = canais.length
+            ? `<div class="area-tabela-relatorios"><table class="tabela-relatorios"><thead><tr><th>Canal</th><th>Vendas</th><th>Faturamento</th></tr></thead><tbody>${linhas.join("")}</tbody></table></div>`
+            : exibirVazio("Nenhuma venda registrada neste período.");
+    }
+
+    function renderizarProdutos(produtos) {
+        const linhas = produtos.slice(0, 10).map((produto) => `
+            <tr><td>${escaparHTML(produto.nome)}<small>${escaparHTML(produto.variacoes.join(", "))}</small></td><td>${Number(produto.quantidade)}</td><td>${formatarMoeda(produto.totalItens)}</td></tr>
+        `);
+        raiz.querySelector("#relatorio-produtos-vendidos").innerHTML = produtos.length
+            ? `<div class="area-tabela-relatorios"><table class="tabela-relatorios"><thead><tr><th>Produto</th><th>Quantidade</th><th>Subtotal dos itens</th></tr></thead><tbody>${linhas.join("")}</tbody></table></div>`
+            : exibirVazio("Nenhum produto foi vendido neste período.");
+    }
+
+    function renderizarDespesas(despesas) {
+        const linhas = despesas.map((despesa) => `
+            <tr><td>${escaparHTML(formatarData(despesa.data, false))}</td><td>${escaparHTML(despesa.descricao)}<small>${escaparHTML(despesa.categoria)}</small></td><td>${formatarMoeda(despesa.valor)}</td></tr>
+        `);
+        raiz.querySelector("#relatorio-despesas-periodo").innerHTML = exibirTabela(
+            ["Data", "Descrição e categoria", "Valor"],
+            linhas,
+            paginaDespesas,
+            "despesas"
+        );
+    }
+
+    function renderizarMovimentacoes(movimentacoes) {
+        const linhas = movimentacoes.map((movimentacao) => {
+            const quantidade = movimentacao.type === "adjustment"
+                ? `${Number(movimentacao.previousQuantity)} → ${Number(movimentacao.newQuantity)}`
+                : `${movimentacao.type === "entry" ? "+" : "−"}${Number(movimentacao.quantity)} ${escaparHTML(movimentacao.unidade)}`;
+            return `<tr><td>${escaparHTML(formatarData(movimentacao.date, true))}</td><td>${escaparHTML(movimentacao.nomeProduto)}<small>${escaparHTML(movimentacao.nomeVariacao)}</small></td><td>${escaparHTML(movimentacao.nomeTipo)}</td><td>${quantidade}</td><td>${escaparHTML(movimentacao.reason)}</td></tr>`;
+        });
+        raiz.querySelector("#relatorio-movimentacoes-periodo").innerHTML = exibirTabela(
+            ["Data e hora", "Produto e variação", "Tipo", "Quantidade", "Motivo"],
+            linhas,
+            paginaMovimentacoes,
+            "movimentacoes"
+        );
+    }
+
+    function renderizarRelatorio(dados) {
+        dadosRelatorio = dados;
+        renderizarResumo(dados);
+        renderizarCanais(dados.vendasPorCanal);
+        renderizarProdutos(dados.produtosMaisVendidos);
+        raiz.querySelector("#relatorio-vendas-periodo").innerHTML = exibirTabela(
+            ["Data e hora", "Cliente e itens", "Canal", "Pagamento", "Funcionário", "Total"],
+            dados.vendas.map((venda) => {
+                const itens = venda.itens.map((item) => `${item.nomeProduto} — ${item.nomeVariacao} × ${item.quantity}`).join("; ");
+                return `<tr><td>${escaparHTML(formatarData(venda.date, true))}</td><td>${escaparHTML(venda.customer || "Não informado")}<small>${escaparHTML(itens)}</small></td><td>${escaparHTML(venda.nomeCanal)}</td><td>${escaparHTML(venda.nomeFormaPagamento)}</td><td>${escaparHTML(venda.employee || "Não informado")}</td><td>${formatarMoeda(venda.total)}</td></tr>`;
+            }),
+            paginaVendas,
+            "vendas"
+        );
+        renderizarDespesas(dados.despesas);
+        renderizarMovimentacoes(dados.movimentacoes);
+    }
+
+    async function atualizarRelatorios() {
+        const inicio = raiz.querySelector("#relatorios-data-inicial").value;
+        const fim = raiz.querySelector("#relatorios-data-final").value;
+        const botao = raiz.querySelector("#formulario-periodo-relatorios button[type='submit']");
+        botao.disabled = true;
+        raiz.querySelector("#mensagem-relatorios").textContent = "";
+        try {
+            const dados = await window.ServicoRelatorios.obterRelatorio(inicio, fim);
+            paginaVendas = 1;
+            paginaDespesas = 1;
+            paginaMovimentacoes = 1;
+            renderizarRelatorio(dados);
+        } catch (erro) {
+            raiz.querySelector("#mensagem-relatorios").textContent = erro.message || "Não foi possível gerar os relatórios.";
+        } finally {
+            botao.disabled = false;
+        }
+    }
+
+    function trocarPagina(evento) {
+        const botao = evento.target.closest("[data-pagina-relatorio]");
+        if (!botao || !dadosRelatorio) {
+            return;
+        }
+        const direcao = Number(botao.dataset.direcao);
+        if (botao.dataset.paginaRelatorio === "vendas") {
+            paginaVendas += direcao;
+        } else if (botao.dataset.paginaRelatorio === "despesas") {
+            paginaDespesas += direcao;
+        } else if (botao.dataset.paginaRelatorio === "movimentacoes") {
+            paginaMovimentacoes += direcao;
+        }
+        renderizarRelatorio(dadosRelatorio);
+    }
+
+    function exportarCSV() {
+        if (!dadosRelatorio || dadosRelatorio.vendas.length === 0) {
+            raiz.querySelector("#mensagem-relatorios").textContent = "Não há vendas neste período para exportar.";
+            return;
+        }
+        const csv = window.ServicoRelatorios.gerarCSVVendas(dadosRelatorio.vendas);
+        const arquivo = new Blob([csv], { type: "text/csv;charset=utf-8" });
+        const endereco = URL.createObjectURL(arquivo);
+        const link = document.createElement("a");
+        link.href = endereco;
+        link.download = `vendas-${raiz.querySelector("#relatorios-data-inicial").value}-${raiz.querySelector("#relatorios-data-final").value}.csv`;
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(endereco), 1000);
+    }
+
+    async function montar(conteiner) {
+        raiz = conteiner;
+        montarEstrutura();
+        await atualizarRelatorios();
+    }
+
+    function desmontar() {
+        raiz = undefined;
+        dadosRelatorio = undefined;
+    }
+
+    return { montar, desmontar };
+})();

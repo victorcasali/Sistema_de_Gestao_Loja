@@ -1,6 +1,7 @@
 window.ServicoVendas = (() => {
     const formasPagamento = new Set(["cash", "pix", "debit", "credit", "transfer", "other"]);
     const canaisVenda = new Set(["physical", "whatsapp", "instagram"]);
+    const funcionarios = new Set(["Indiara", "Pamela", "NegoDom"]);
 
     function valorNumerico(value, label, allowZero) {
         if (value === null || value === undefined || String(value).trim() === "") {
@@ -35,6 +36,9 @@ window.ServicoVendas = (() => {
     }
 
     async function criarVenda(input) {
+        if (!funcionarios.has(input.employee)) {
+            throw new Error("Selecione o funcionário responsável pela venda.");
+        }
         if (!formasPagamento.has(input.paymentMethod)) {
             throw new Error("Selecione uma forma de pagamento válida.");
         }
@@ -104,6 +108,7 @@ window.ServicoVendas = (() => {
             id: window.BancoDados.gerarId(),
             date: new Date().toISOString(),
             customer: String(input.customer || "").trim(),
+            employee: input.employee,
             paymentMethod: input.paymentMethod,
             channel: input.channel,
             subtotal: subtotalCents / 100,

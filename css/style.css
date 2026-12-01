@@ -87,14 +87,14 @@ a:focus-visible {
 .simbolo-marca {
     position: relative;
     display: grid;
-    width: 42px;
-    height: 42px;
+    width: 46px;
+    height: 46px;
     flex: 0 0 auto;
     overflow: hidden;
     place-items: center;
-    border: 1px solid #eeeee8;
+    border: 1px solid rgba(255, 255, 255, 0.42);
     border-radius: 12px;
-    background: #fff;
+    background: var(--olive);
 }
 
 .logo-marca {
@@ -411,8 +411,8 @@ a:focus-visible {
     position: absolute;
     top: 50%;
     left: 50%;
-    width: 150%;
-    height: 150%;
+    width: 165%;
+    height: 165%;
     max-width: none;
     transform: translate(-50%, -50%);
     object-fit: contain;
@@ -610,8 +610,8 @@ a:focus-visible {
 
 .rodape-pagina {
     padding: 22px 0 5px;
-    color: #a0a097;
-    font-size: 9px;
+    color: #77796f;
+    font-size: 10px;
     text-align: center;
 }
 
@@ -1138,6 +1138,346 @@ a:focus-visible {
 
 .acao-textual + .acao-textual {
     margin-left: 9px;
+}
+
+.lista-vendas-painel,
+.lista-alertas-painel {
+    display: grid;
+    gap: 10px;
+    margin-top: 15px;
+}
+
+.item-venda-painel,
+.item-alerta-painel {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--line);
+    color: #4a4c43;
+    font-size: 11px;
+}
+
+.item-alerta-painel {
+    justify-content: flex-start;
+}
+
+.item-venda-painel span,
+.item-alerta-painel > span:last-child {
+    display: grid;
+    gap: 4px;
+    min-width: 0;
+}
+
+.item-venda-painel small,
+.item-alerta-painel small {
+    color: var(--muted);
+    font-size: 10px;
+}
+
+.item-venda-painel strong,
+.item-alerta-painel strong {
+    overflow-wrap: anywhere;
+}
+
+.icone-alerta-painel {
+    display: grid;
+    width: 25px;
+    height: 25px;
+    flex: 0 0 auto;
+    place-items: center;
+    border-radius: 8px;
+    background: #f7ece7;
+    color: var(--clay);
+    font-weight: 700;
+}
+
+.erro-painel {
+    margin-top: 14px;
+    padding: 11px;
+    border-radius: 8px;
+    background: #fbefeb;
+    color: #8e4328;
+    font-size: 12px;
+}
+
+.painel-relatorios,
+.painel-backup {
+    min-width: 0;
+    margin-bottom: 16px;
+    padding: 20px;
+    border: 1px solid #eeeee8;
+    border-radius: 11px;
+    background: #fff;
+}
+
+.cabecalho-secao-relatorios,
+.cabecalho-secao-backup {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 14px;
+    margin-bottom: 16px;
+}
+
+.cabecalho-secao-relatorios h2,
+.cabecalho-secao-backup h2 {
+    margin: 0;
+    color: #393b33;
+    font-size: 14px;
+}
+
+.cabecalho-secao-relatorios p,
+.cabecalho-secao-backup p {
+    margin: 5px 0 0;
+    color: var(--muted);
+    font-size: 11px;
+    line-height: 1.5;
+}
+
+.formulario-periodo-relatorios {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 12px;
+}
+
+.formulario-periodo-relatorios .campo-formulario {
+    min-width: 160px;
+    flex: 1 1 160px;
+}
+
+.formulario-periodo-relatorios .botao-principal,
+.formulario-periodo-relatorios .botao-secundario {
+    min-height: 42px;
+}
+
+.grade-resumo-relatorios {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+    margin-bottom: 16px;
+}
+
+.cartao-resumo-relatorio {
+    display: grid;
+    gap: 9px;
+    min-width: 0;
+    padding: 16px;
+    border: 1px solid #eeeee8;
+    border-top: 3px solid var(--gold);
+    border-radius: 10px;
+    background: #fff;
+}
+
+.cartao-resumo-relatorio:nth-child(2) {
+    border-top-color: var(--olive);
+}
+
+.cartao-resumo-relatorio:nth-child(3) {
+    border-top-color: var(--clay);
+}
+
+.cartao-resumo-relatorio:nth-child(4) {
+    border-top-color: var(--sand);
+}
+
+.cartao-resumo-relatorio span {
+    color: #66685f;
+    font-size: 11px;
+}
+
+.cartao-resumo-relatorio strong {
+    color: #34362e;
+    font-size: 19px;
+    overflow-wrap: anywhere;
+}
+
+.grade-relatorios {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+}
+
+.grade-relatorios .painel-relatorios {
+    margin-bottom: 16px;
+}
+
+.area-tabela-relatorios {
+    width: 100%;
+    overflow-x: auto;
+}
+
+.tabela-relatorios {
+    width: 100%;
+    min-width: 490px;
+    border-collapse: collapse;
+    text-align: left;
+}
+
+.tabela-relatorios th {
+    padding: 10px 11px;
+    border-bottom: 1px solid var(--line);
+    background: #fafaf8;
+    color: #55574f;
+    font-size: 11px;
+    white-space: nowrap;
+}
+
+.tabela-relatorios td {
+    padding: 11px;
+    border-bottom: 1px solid #f0f0eb;
+    color: #494b42;
+    font-size: 12px;
+    vertical-align: top;
+}
+
+.tabela-relatorios td small {
+    display: block;
+    max-width: 340px;
+    margin-top: 4px;
+    color: #73756b;
+    font-size: 10px;
+    line-height: 1.45;
+}
+
+.paginacao-relatorios {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-top: 13px;
+    color: #686a61;
+    font-size: 11px;
+}
+
+.paginacao-relatorios > div {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+}
+
+.paginacao-relatorios .botao-secundario {
+    min-height: 32px;
+    padding: 0 10px;
+}
+
+.estado-vazio-relatorio {
+    padding: 22px 10px;
+    color: #73756b;
+    font-size: 12px;
+    text-align: center;
+}
+
+.mensagem-relatorios:not(:empty),
+.mensagem-backup:not(:empty) {
+    margin-bottom: 14px;
+    padding: 11px 13px;
+    border-radius: 8px;
+    font-size: 12px;
+}
+
+.mensagem-relatorios {
+    color: #8e4328;
+    background: #fbefeb;
+}
+
+.painel-backup {
+    max-width: 760px;
+}
+
+.acoes-backup {
+    margin-bottom: 20px;
+}
+
+.aviso-backup {
+    margin-bottom: 20px;
+    padding: 14px;
+    border-left: 4px solid var(--gold);
+    border-radius: 7px;
+    background: #fbf5e9;
+    color: #55431f;
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+.aviso-backup p {
+    margin: 5px 0 0;
+}
+
+#formulario-restaurar-backup {
+    display: grid;
+    justify-items: start;
+    gap: 10px;
+}
+
+#arquivo-backup {
+    max-width: 100%;
+    font: inherit;
+    font-size: 12px;
+}
+
+.mensagem-backup-sucesso {
+    color: #475624;
+    background: #f0f4e9;
+}
+
+.mensagem-backup-erro {
+    color: #8e4328;
+    background: #fbefeb;
+}
+
+.mensagem-backup-aviso {
+    color: #55431f;
+    background: #fbf5e9;
+}
+
+.botao-principal:disabled,
+.botao-secundario:disabled {
+    cursor: not-allowed;
+    opacity: 0.55;
+}
+
+@media (max-width: 850px) {
+    .grade-resumo-relatorios {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .grade-relatorios {
+        grid-template-columns: 1fr;
+        gap: 0;
+    }
+}
+
+@media (max-width: 520px) {
+    .painel-relatorios,
+    .painel-backup {
+        padding: 15px;
+    }
+
+    .grade-resumo-relatorios {
+        gap: 8px;
+    }
+
+    .cartao-resumo-relatorio {
+        padding: 12px;
+    }
+
+    .cartao-resumo-relatorio strong {
+        font-size: 16px;
+    }
+
+    .formulario-periodo-relatorios {
+        align-items: stretch;
+    }
+
+    .formulario-periodo-relatorios .campo-formulario,
+    .formulario-periodo-relatorios button {
+        width: 100%;
+        flex-basis: 100%;
+    }
 }
 
 .acao-textual:hover {
@@ -2148,6 +2488,67 @@ a:focus-visible {
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 12px;
     margin-bottom: 22px;
+}
+
+.selecao-funcionario-venda {
+    margin: 0 0 20px;
+    padding: 0;
+    border: 0;
+}
+
+.selecao-funcionario-venda legend {
+    margin-bottom: 8px;
+    color: #585a50;
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.selecao-funcionario-venda legend b {
+    color: var(--clay);
+}
+
+.opcoes-funcionario-venda {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.opcao-funcionario-venda {
+    position: relative;
+    cursor: pointer;
+}
+
+.opcao-funcionario-venda input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+}
+
+.opcao-funcionario-venda span {
+    display: inline-flex;
+    min-height: 36px;
+    align-items: center;
+    justify-content: center;
+    padding: 0 14px;
+    border: 1px solid #dedfd6;
+    border-radius: 9px;
+    background: #fff;
+    color: #55574e;
+    font-size: 11px;
+    font-weight: 600;
+    transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+.opcao-funcionario-venda input:checked + span {
+    border-color: var(--olive);
+    background: #f0f2e9;
+    color: var(--olive);
+}
+
+.opcao-funcionario-venda input:focus-visible + span {
+    outline: 3px solid rgba(86, 100, 42, 0.2);
+    outline-offset: 2px;
 }
 
 .cabecalho-itens-venda {

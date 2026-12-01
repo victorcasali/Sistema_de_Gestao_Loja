@@ -93,6 +93,23 @@ window.TelaVendas = (() => {
                                 </select>
                             </label>
                         </div>
+                        <fieldset class="selecao-funcionario-venda">
+                            <legend>Funcionário responsável <b aria-hidden="true">*</b></legend>
+                            <div class="opcoes-funcionario-venda">
+                                <label class="opcao-funcionario-venda">
+                                    <input type="radio" name="employee" value="Indiara" required>
+                                    <span>Indiara</span>
+                                </label>
+                                <label class="opcao-funcionario-venda">
+                                    <input type="radio" name="employee" value="Pamela" required>
+                                    <span>Pamela</span>
+                                </label>
+                                <label class="opcao-funcionario-venda">
+                                    <input type="radio" name="employee" value="NegoDom" required>
+                                    <span>NegoDom</span>
+                                </label>
+                            </div>
+                        </fieldset>
 
                         <div class="cabecalho-itens-venda">
                             <div>
@@ -290,7 +307,7 @@ window.TelaVendas = (() => {
             <div class="area-tabela-vendas">
                 <table class="tabela-vendas">
                     <thead>
-                        <tr><th>Data e hora</th><th>Cliente e itens</th><th>Pagamento / canal</th><th>Total</th></tr>
+                        <tr><th>Data e hora</th><th>Cliente e itens</th><th>Pagamento / canal</th><th>Funcionário</th><th>Total</th></tr>
                     </thead>
                     <tbody>
                         ${pageSales.map((sale) => `
@@ -306,6 +323,7 @@ window.TelaVendas = (() => {
                                     <small>Subtotal ${formatarMoeda(sale.subtotal)} · Desconto ${formatarMoeda(sale.discountAmount)} (${formatarQuantidade(sale.discountPercent || 0)}%)</small>
                                 </td>
                                 <td>${escaparHTML(rotulosFormasPagamento[sale.paymentMethod] || "Não informado")}<small>${escaparHTML(rotulosCanaisVenda[sale.channel] || "Canal não informado")}</small></td>
+                                <td>${escaparHTML(sale.employee || "Não informado")}</td>
                                 <td class="celula-total-venda">${formatarMoeda(sale.total)}</td>
                             </tr>
                         `).join("")}
@@ -386,6 +404,7 @@ window.TelaVendas = (() => {
         }));
         const input = {
             customer: form.elements.customer.value,
+            employee: form.elements.employee.value,
             paymentMethod: form.elements.paymentMethod.value,
             channel: form.elements.channel.value,
             discountPercent: form.elements.discountPercent.value,
