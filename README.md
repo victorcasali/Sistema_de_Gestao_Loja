@@ -3,7 +3,7 @@
 **TerraSol Tec**  
 Montagem e apresentação: **Victor Casali**
 
-Este manual explica como abrir, usar, proteger e transferir o Tellus Sistema. Foi escrito para acompanhar a rotina de uma pequena loja e também pode servir de base para uma apresentação ou para gerar um PDF.
+Este manual é para quem usa o Tellus Sistema no dia a dia da loja. Explica como abrir o programa, registrar produtos, controlar o estoque, fazer vendas, consultar resultados e proteger os dados. Não é necessário saber programação.
 
 > **Importante:** o sistema guarda os dados no navegador deste computador. Ele não sincroniza os registros com a internet nem com outros computadores. Faça cópias de segurança antes de limpar o navegador, mudar de computador ou reinstalar o Windows.
 
@@ -30,11 +30,11 @@ O sistema foi preparado para funcionar localmente no Windows, sem serviços exte
 
 Não é necessário instalar extensões ou conectar-se à internet para usar os módulos. Evite mover a pasta do projeto depois de começar a cadastrar dados. A forma como navegadores tratam páginas abertas diretamente por arquivo pode variar; se mover ou copiar a pasta, confira os dados e restaure um backup quando necessário.
 
-No topo, **Cores** abre as opções **Cor padrão** (verde oliva), **Cor cigana** (vermelho e dourado) e **Modo escuro**. A escolha fica salva neste perfil do navegador.
+No topo, **Cores** abre as opções **Claro** (tons de verde), **Escuro** e **Cigana** (vermelho e dourado). A escolha fica salva neste perfil do navegador.
 
 ## 3. Onde ficam os dados
 
-Os registros são guardados no IndexedDB do navegador e do perfil do Windows que abriu o sistema. Eles não ficam dentro do `README.md`, da pasta `assets` nem de um arquivo de planilha.
+Os registros são guardados no armazenamento local do navegador, no perfil do Windows que abriu o sistema. Essa área do navegador é chamada IndexedDB. Os registros não ficam dentro deste manual, da pasta `assets` nem de um arquivo de planilha.
 
 Isso significa que:
 
@@ -206,7 +206,7 @@ Para automatizar uma cópia externa, o usuário teria de escolher e autorizar um
 ## 11. Como transferir para outro computador
 
 1. No computador atual, exporte um backup JSON em **Configurações**.
-2. Copie a pasta completa do projeto, incluindo `index.html`, `css`, `js` e `img`.
+2. Copie a pasta completa do projeto, incluindo `index.html`, `css`, `js` e `assets`.
 3. No computador novo, abra `index.html` com Edge ou Chrome.
 4. Restaure o JSON em **Configurações**.
 5. Confira produtos, quantidades, vendas e relatórios; depois exporte um novo backup.
@@ -233,18 +233,27 @@ Essa ação apaga vendas, itens vendidos, despesas e movimentações antigas. Pr
 
 Essa ação remove produtos, variações, quantidades, vendas, movimentações e despesas desta instalação. Ela não apaga o backup exportado.
 
-## 13. Estrutura dos arquivos
+## 13. Rotina recomendada para a loja
 
-- `index.html`: estrutura inicial, marca, menu e carregamento das telas.
-- `css/style.css`: cores, fontes, organização da página e adaptação para telas menores.
-- `js/banco-de-dados.js`: abre o IndexedDB e grava ou consulta os registros.
-- `js/servico-produtos.js`, `js/servico-estoque.js`, `js/servico-vendas.js`, `js/servico-financeiro.js`, `js/servico-relatorios.js` e `js/servico-backup.js`: validações, cálculos e regras dos módulos.
-- `js/produtos.js`, `js/estoque.js`, `js/vendas.js`, `js/financeiro.js`, `js/painel.js`, `js/relatorios.js` e `js/configuracoes.js`: telas e interação com os serviços.
-- `assets/img`: logos, imagens da loja e arquivos oficiais de ícone do Tellus Sistema.
-- `manifest.webmanifest`: nome, cores e ícone usados pelo navegador ao reconhecer a identidade PWA.
-- `backup`: exemplos de arquivos de backup mantidos com o projeto; não substituem os backups reais exportados da loja.
+### No começo
 
-Não renomeie arquivos ou pastas sem atualizar os caminhos correspondentes em `index.html`.
+1. Abra o Tellus Sistema no mesmo computador e perfil de navegador usados normalmente.
+2. Confira os alertas de estoque no Dashboard.
+3. Registre entradas de mercadoria antes de começar a vender os itens recebidos.
+
+### Durante o dia
+
+1. Cadastre novos produtos e variações em **Produtos**.
+2. Registre entradas, perdas e ajustes em **Estoque**, sempre informando o motivo.
+3. Registre cada venda em **Vendas** e confira a mensagem de conclusão.
+4. Consulte **Financeiro** e **Relatórios** para acompanhar o período desejado.
+
+### No fim do dia
+
+1. Confira as vendas e os saldos de estoque.
+2. Registre despesas que ainda não foram lançadas.
+3. Exporte um backup JSON, principalmente depois de muitos cadastros ou vendas.
+4. Guarde uma cópia fora do computador, como em um pendrive protegido.
 
 ## 14. Dúvidas frequentes
 

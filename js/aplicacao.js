@@ -131,7 +131,7 @@ function renderizarPagina(pageKey) {
 
     if (pageKey === "dashboard") {
         pageContent.innerHTML = dashboardContent;
-        definirDataPagina();
+        atualizarDataTopo();
         window.TelaPainel.montar(document.querySelector("#dashboard-root"));
         atualizarRodape();
         return;
@@ -182,7 +182,6 @@ function renderizarPagina(pageKey) {
                 <h1>${page.title}</h1>
                 <p class="descricao-pagina">${page.description}</p>
             </div>
-            <span class="data-cabecalho" id="data-cabecalho"></span>
         </section>
         <section class="secao-reserva" aria-label="${page.title}">
             <span class="icone-reserva" aria-hidden="true">✦</span>
@@ -192,7 +191,7 @@ function renderizarPagina(pageKey) {
         <footer class="rodape-pagina">Feito para simplificar o dia a dia da sua loja.</footer>
     `;
 
-    definirDataPagina();
+    atualizarDataTopo();
     atualizarRodape();
     window.TelaPainel.montar(document.querySelector("#dashboard-root"));
 }
@@ -204,18 +203,11 @@ function atualizarRodape() {
     });
 }
 
-function definirDataPagina() {
-    const dateOptions = { day: "numeric", month: "long", year: "numeric" };
-    const currentDate = new Intl.DateTimeFormat("pt-BR", dateOptions).format(new Date());
-    const headingDate = document.querySelector("#data-cabecalho");
-    const todayLabel = document.querySelector("#data-atual");
+function atualizarDataTopo() {
+    const dataAtual = document.querySelector("#data-atual");
 
-    if (headingDate) {
-        headingDate.textContent = currentDate;
-    }
-
-    if (todayLabel) {
-        todayLabel.textContent = new Intl.DateTimeFormat("pt-BR", {
+    if (dataAtual) {
+        dataAtual.textContent = new Intl.DateTimeFormat("pt-BR", {
             weekday: "long",
             day: "numeric",
             month: "long",
@@ -289,6 +281,6 @@ document.addEventListener("keydown", (event) => {
 });
 
 aplicarTema(lerTemaSalvo());
-definirDataPagina();
+atualizarDataTopo();
 atualizarRodape();
 window.TelaPainel.montar(document.querySelector("#dashboard-root"));
