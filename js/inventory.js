@@ -1,4 +1,5 @@
 window.InventoryUI = (() => {
+    const historyPageSize = 20;
     const movementLabels = {
         entry: "Entrada",
         exit: "Saída",
@@ -9,6 +10,7 @@ window.InventoryUI = (() => {
 
     let root;
     let overview;
+    let historyPage = 1;
 
     function escapeHTML(value) {
         const element = document.createElement("span");
@@ -202,6 +204,12 @@ window.InventoryUI = (() => {
             return;
         }
 
+        const pageCount = Math.ceil(movements.length / historyPageSize);
+        historyPage = Math.min(historyPage, pageCount);
+        const startIndex = (historyPage - 1) * historyPageSize;
+        const visibleMovements = movements.slice(startIndex, startIndex + historyPageSize);
+        const endIndex = startIndex + visibleMovements.length;
+
         history.innerHTML = `
             <div class="inventory-table-wrap">
                 <table class="inventory-table">
@@ -209,7 +217,7 @@ window.InventoryUI = (() => {
                         <tr><th>Data</th><th>Produto / variação</th><th>Tipo</th><th>Quantidade / saldo</th><th>Motivo</th></tr>
                     </thead>
                     <tbody>
-                        ${movements.map((movement) => {
+                        ${visibleMovements.map((movement) => {
                             const typeClass = `movement-type-${movement.type}`;
                             const quantity = movement.type === "adjustment"
                                 ? `${formatQuantity(movement.previousQuantity)} → ${formatQuantity(movement.newQuantity)} ${escapeHTML(movement.unit)}`
@@ -227,7 +235,14 @@ window.InventoryUI = (() => {
                     </tbody>
                 </table>
             </div>
-            <p class="inventory-history-count">${movements.length} ${movements.length === 1 ? "movimentação" : "movimentações"}</p>
+            <div class="inventory-history-footer">
+                <p class="inventory-history-count">Mostrando ${startIndex + 1}-${endIndex} de ${movements.length} ${movements.length === 1 ? "movimentação" : "movimentações"}</p>
+                <nav class="inventory-pagination" aria-label="Paginação do histórico de movimentações">
+                    <button class="secondary-button" type="button" data-history-page="-1" ${historyPage <= 1 ? "disabled" : ""}>Anterior</button>
+                    <span>Página ${historyPage} de ${pageCount}</span>
+                    <button class="secondary-button" type="button" data-history-page="1" ${historyPage >= pageCount ? "disabled" : ""}>Próxima</button>
+                </nav>
+            </div>
         `;
     }
 
@@ -367,6 +382,7 @@ window.InventoryUI = (() => {
             const movement = await window.InventoryService.registerMovement(input);
             form.elements.quantity.value = "";
             form.elements.reason.value = "";
+            historyPage = 1;
             const refreshed = await refreshOverview({ productId, variationId });
             setFeedback(
                 refreshed
@@ -385,6 +401,13 @@ window.InventoryUI = (() => {
     }
 
     function bindEvents() {
+        root.addEventListener("click", (event) => {
+            const pageButton = event.target.closest("[data-history-page]");
+            if (pageButton && !pageButton.disabled) {
+                historyPage += Number(pageButton.dataset.historyPage);
+                renderHistory();
+            }
+        });
         root.addEventListener("submit", (event) => {
             if (event.target.id === "inventory-form") {
                 handleSubmit(event);
@@ -398,6 +421,7 @@ window.InventoryUI = (() => {
             } else if (event.target.id === "inventory-type") {
                 updateMovementType();
             } else if (event.target.id === "inventory-history-filter") {
+                historyPage = 1;
                 renderHistory();
             }
         });
@@ -412,6 +436,7 @@ window.InventoryUI = (() => {
     function unmount() {
         root = undefined;
         overview = undefined;
+        historyPage = 1;
     }
 
     return { mount, unmount };

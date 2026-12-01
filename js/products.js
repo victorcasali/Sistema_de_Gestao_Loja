@@ -212,7 +212,11 @@ window.ProductsUI = (() => {
                 image = `<img class="product-thumbnail" src="${imageUrl}" alt="">`;
             }
 
-            const variationCount = product.variations.filter((variation) => variation.active !== false).length;
+            const activeVariations = product.variations.filter((variation) => variation.active !== false);
+            const variationCount = activeVariations.length;
+            const variationNames = activeVariations.map((variation) => `• ${variation.name}`).join("\n")
+                || "Nenhuma variação ativa";
+            const variationPreview = `Variações:\n${variationNames}`;
             const statusClass = product.active ? "product-status-active" : "product-status-inactive";
             const statusText = product.active ? "Ativo" : "Inativo";
             const actionLabel = product.active ? "Desativar" : "Ativar";
@@ -227,7 +231,15 @@ window.ProductsUI = (() => {
                         </div>
                     </td>
                     <td>${escapeHTML(product.category)}</td>
-                    <td>${variationCount} ${variationCount === 1 ? "variação" : "variações"}</td>
+                    <td>
+                        <span
+                            class="variation-preview"
+                            title="${escapeHTML(variationPreview)}"
+                            aria-label="${escapeHTML(variationPreview)}"
+                            role="note"
+                            tabindex="0"
+                        >${variationCount} ${variationCount === 1 ? "variação" : "variações"}</span>
+                    </td>
                     <td><span class="product-status ${statusClass}">${statusText}</span></td>
                     <td class="product-actions">
                         <button class="text-action" type="button" data-action="edit-product" data-id="${escapeHTML(product.id)}">Editar</button>
