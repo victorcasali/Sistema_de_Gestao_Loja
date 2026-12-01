@@ -1,11 +1,11 @@
-window.ProductService = (() => {
-    const validUnits = new Set(["un", "kg", "g", "l", "ml", "pacote", "caixa", "par", "m"]);
+window.ServicoProdutos = (() => {
+    const unidadesValidas = new Set(["un", "kg", "g", "l", "ml", "pacote", "caixa", "par", "m"]);
 
-    function createId() {
-        return window.StoreDB.createId();
+    function gerarId() {
+        return window.BancoDados.gerarId();
     }
 
-    function requiredText(value, label) {
+    function textoObrigatorio(value, label) {
         const text = String(value || "").trim();
 
         if (!text) {
@@ -15,7 +15,7 @@ window.ProductService = (() => {
         return text;
     }
 
-    function nonNegativeNumber(value, label) {
+    function numeroNaoNegativo(value, label) {
         if (value === null || value === undefined || String(value).trim() === "") {
             throw new Error(`Preencha o campo ${label}.`);
         }
@@ -28,15 +28,15 @@ window.ProductService = (() => {
         return number;
     }
 
-    function normalizeVariation(variation, existingVariations, productId, timestamp) {
-        const variationId = variation.id || createId();
+    function normalizarVariacao(variation, existingVariations, productId, timestamp) {
+        const variationId = variation.id || gerarId();
 
         if (variation.id && !existingVariations.some((item) => item.id === variation.id)) {
             throw new Error("Não foi possível identificar uma das variações deste produto.");
         }
 
-        const unit = requiredText(variation.unit, "unidade de medida");
-        if (!validUnits.has(unit)) {
+        const unit = textoObrigatorio(variation.unit, "unidade de medida");
+        if (!unidadesValidas.has(unit)) {
             throw new Error("Selecione uma unidade de medida válida.");
         }
 
@@ -45,11 +45,11 @@ window.ProductService = (() => {
         return {
             id: variationId,
             productId,
-            name: requiredText(variation.name, "nome da variação"),
-            cost: nonNegativeNumber(variation.cost, "custo de aquisição"),
-            salePrice: nonNegativeNumber(variation.salePrice, "preço de venda"),
-            stock: existing ? existing.stock : nonNegativeNumber(variation.stock, "quantidade em estoque"),
-            minimumStock: nonNegativeNumber(variation.minimumStock, "estoque mínimo"),
+            name: textoObrigatorio(variation.name, "nome da variação"),
+            cost: numeroNaoNegativo(variation.cost, "custo de aquisição"),
+            salePrice: numeroNaoNegativo(variation.salePrice, "preço de venda"),
+            stock: existing ? existing.stock : numeroNaoNegativo(variation.stock, "quantidade em estoque"),
+            minimumStock: numeroNaoNegativo(variation.minimumStock, "estoque mínimo"),
             unit,
             active: existing ? existing.active !== false : true,
             createdAt: existing ? existing.createdAt : timestamp,
@@ -57,11 +57,11 @@ window.ProductService = (() => {
         };
     }
 
-    async function listProducts(options) {
+    async function listarProdutos(options) {
         const settings = options || {};
         const query = String(settings.search || "").trim().toLocaleLowerCase("pt-BR");
         const status = settings.status || "active";
-        const products = await window.StoreDB.getProducts();
+        const products = await window.BancoDados.listarProdutos();
 
         return products
             .filter((product) => {
@@ -78,13 +78,13 @@ window.ProductService = (() => {
             .sort((first, second) => first.name.localeCompare(second.name, "pt-BR"));
     }
 
-    async function getProduct(productId) {
-        return window.StoreDB.getProduct(productId);
+    async function obterProduto(productId) {
+        return window.BancoDados.obterProduto(productId);
     }
 
-    async function saveProduct(input) {
-        const productId = input.id || createId();
-        const existingProduct = input.id ? await getProduct(input.id) : null;
+    async function salvarProduto(input) {
+        const productId = input.id || gerarId();
+        const existingProduct = input.id ? await obterProduto(input.id) : null;
 
         if (input.id && !existingProduct) {
             throw new Error("O produto que você tentou editar não foi encontrado.");
@@ -97,9 +97,9 @@ window.ProductService = (() => {
         const timestamp = new Date().toISOString();
         const existingVariations = existingProduct ? existingProduct.variations : [];
         const variations = input.variations.map((variation) => (
-            normalizeVariation(variation, existingVariations, productId, timestamp)
+            normalizarVariacao(variation, existingVariations, productId, timestamp)
         ));
-        const code = requiredText(input.code, "código");
+        const code = textoObrigatorio(input.code, "código");
         const image = input.image === undefined
             ? (existingProduct ? existingProduct.image : null)
             : input.image;
@@ -110,8 +110,8 @@ window.ProductService = (() => {
 
         const product = {
             id: productId,
-            name: requiredText(input.name, "nome"),
-            category: requiredText(input.category, "categoria"),
+            name: textoObrigatorio(input.name, "nome"),
+            category: textoObrigatorio(input.category, "categoria"),
             code,
             codeKey: code.toLocaleUpperCase("pt-BR"),
             image: image || null,
@@ -125,7 +125,7 @@ window.ProductService = (() => {
         };
 
         try {
-            return await window.StoreDB.saveProduct(product);
+            return await window.BancoDados.salvarProduto(product);
         } catch (error) {
             if (error && error.name === "ConstraintError") {
                 throw new Error("Já existe um produto cadastrado com esse código.");
@@ -134,7 +134,7 @@ window.ProductService = (() => {
         }
     }
 
-    async function importProducts(jsonText) {
+    async function importarProdutos(jsonText) {
         let payload;
         try {
             payload = JSON.parse(String(jsonText).replace(/^\uFEFF/, ""));
@@ -151,7 +151,7 @@ window.ProductService = (() => {
             throw new Error('O JSON precisa conter uma lista de produtos ou uma propriedade "products" com essa lista.');
         }
 
-        const currentProducts = await window.StoreDB.getProducts();
+        const currentProducts = await window.BancoDados.listarProdutos();
         const usedCodes = new Set(currentProducts.map((product) => (
             product.codeKey || String(product.code).toLocaleUpperCase("pt-BR")
         )));
@@ -172,9 +172,9 @@ window.ProductService = (() => {
             let category;
             let variations;
             try {
-                name = requiredText(item.name, "nome");
-                category = requiredText(item.category, "categoria");
-                code = requiredText(item.code, "código");
+                name = textoObrigatorio(item.name, "nome");
+                category = textoObrigatorio(item.category, "categoria");
+                code = textoObrigatorio(item.code, "código");
                 codeKey = code.toLocaleUpperCase("pt-BR");
                 if (usedCodes.has(codeKey) || importedCodes.has(codeKey)) {
                     throw new Error(`O código "${code}" já está cadastrado ou repetido no arquivo.`);
@@ -184,9 +184,9 @@ window.ProductService = (() => {
                 }
                 importedCodes.add(codeKey);
 
-                const productId = createId();
+                const productId = gerarId();
                 variations = item.variations.map((variation) => (
-                    normalizeVariation(variation, [], productId, timestamp)
+                    normalizarVariacao(variation, [], productId, timestamp)
                 ));
                 return {
                     id: productId,
@@ -207,7 +207,7 @@ window.ProductService = (() => {
         });
 
         try {
-            return await window.StoreDB.importProducts(products);
+            return await window.BancoDados.importarProdutos(products);
         } catch (error) {
             if (error && error.name === "ConstraintError") {
                 throw new Error("A importação foi cancelada porque um código ou identificador já está cadastrado. Nenhum produto do arquivo foi importado.");
@@ -216,21 +216,22 @@ window.ProductService = (() => {
         }
     }
 
-    async function setActive(productId, active) {
-        const product = await getProduct(productId);
+    async function definirAtivo(productId, active) {
+        const product = await obterProduto(productId);
 
         if (!product) {
             throw new Error("O produto não foi encontrado.");
         }
 
-        return saveProduct({ ...product, active: Boolean(active) });
+        return salvarProduto({ ...product, active: Boolean(active) });
     }
 
     return {
-        listProducts,
-        getProduct,
-        saveProduct,
-        importProducts,
-        setActive
+        listarProdutos,
+        obterProduto,
+        salvarProduto,
+        importarProdutos,
+        definirAtivo
     };
 })();
+

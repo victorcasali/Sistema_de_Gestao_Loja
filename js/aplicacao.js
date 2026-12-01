@@ -1,4 +1,4 @@
-const pages = {
+const paginas = {
     dashboard: {
         title: "Dashboard",
         eyebrow: "VISÃO GERAL",
@@ -43,33 +43,36 @@ const pages = {
     }
 };
 
-const pageContent = document.querySelector("#page-content");
+const pageContent = document.querySelector("#conteudo-pagina");
 const breadcrumbCurrent = document.querySelector("#breadcrumb-current");
 const dashboardContent = pageContent.innerHTML;
-const navigationLinks = document.querySelectorAll(".nav-link");
+const navigationLinks = document.querySelectorAll(".link-navegacao");
 const menuToggle = document.querySelector("#menu-toggle");
-const sidebarBackdrop = document.querySelector("#sidebar-backdrop");
+const sidebarBackdrop = document.querySelector("#fundo-menu-lateral");
 
-function renderPage(pageKey) {
-    const page = pages[pageKey];
+function renderizarPagina(pageKey) {
+    const page = paginas[pageKey];
 
     if (!page) {
         return;
     }
 
     if (document.querySelector("#products-root")) {
-        window.ProductsUI.unmount();
+        window.TelaProdutos.desmontar();
     }
     if (document.querySelector("#inventory-root")) {
-        window.InventoryUI.unmount();
+        window.TelaEstoque.desmontar();
     }
     if (document.querySelector("#sales-root")) {
-        window.SalesUI.unmount();
+        window.TelaVendas.desmontar();
+    }
+    if (document.querySelector("#financeiro-root")) {
+        window.TelaFinanceiro.desmontar();
     }
 
     navigationLinks.forEach((link) => {
         const isCurrentPage = link.dataset.page === pageKey;
-        link.classList.toggle("is-active", isCurrentPage);
+        link.classList.toggle("ativo", isCurrentPage);
 
         if (isCurrentPage) {
             link.setAttribute("aria-current", "page");
@@ -82,52 +85,57 @@ function renderPage(pageKey) {
 
     if (pageKey === "dashboard") {
         pageContent.innerHTML = dashboardContent;
-        setPageDate();
+        definirDataPagina();
         return;
     }
 
     if (pageKey === "produtos") {
         pageContent.innerHTML = '<div id="products-root"></div>';
-        window.ProductsUI.mount(document.querySelector("#products-root"));
+        window.TelaProdutos.montar(document.querySelector("#products-root"));
         return;
     }
 
     if (pageKey === "estoque") {
         pageContent.innerHTML = '<div id="inventory-root"></div>';
-        window.InventoryUI.mount(document.querySelector("#inventory-root"));
+        window.TelaEstoque.montar(document.querySelector("#inventory-root"));
         return;
     }
     if (pageKey === "vendas") {
         pageContent.innerHTML = '<div id="sales-root"></div>';
-        window.SalesUI.mount(document.querySelector("#sales-root"));
+        window.TelaVendas.montar(document.querySelector("#sales-root"));
+        return;
+    }
+    if (pageKey === "financeiro") {
+        pageContent.innerHTML = '<div id="financeiro-root"></div>';
+        window.TelaFinanceiro.montar(document.querySelector("#financeiro-root"));
         return;
     }
 
     pageContent.innerHTML = `
-        <section class="page-heading">
+        <section class="cabecalho-pagina">
             <div>
-                <p class="eyebrow">${page.eyebrow}</p>
+                <p class="rotulo-superior">${page.eyebrow}</p>
                 <h1>${page.title}</h1>
-                <p class="page-description">${page.description}</p>
+                <p class="descricao-pagina">${page.description}</p>
             </div>
-            <span class="heading-date" id="heading-date"></span>
+            <span class="data-cabecalho" id="data-cabecalho"></span>
         </section>
-        <section class="section-placeholder" aria-label="${page.title}">
-            <span class="placeholder-icon" aria-hidden="true">✦</span>
+        <section class="secao-reserva" aria-label="${page.title}">
+            <span class="icone-reserva" aria-hidden="true">✦</span>
             <h2>Em breve</h2>
             <p>${page.message} Por enquanto, esta tela é apenas uma prévia visual.</p>
         </section>
-        <footer class="page-footer">Feito para simplificar o dia a dia da sua loja.</footer>
+        <footer class="rodape-pagina">Feito para simplificar o dia a dia da sua loja.</footer>
     `;
 
-    setPageDate();
+    definirDataPagina();
 }
 
-function setPageDate() {
+function definirDataPagina() {
     const dateOptions = { day: "numeric", month: "long", year: "numeric" };
     const currentDate = new Intl.DateTimeFormat("pt-BR", dateOptions).format(new Date());
-    const headingDate = document.querySelector("#heading-date");
-    const todayLabel = document.querySelector("#today-label");
+    const headingDate = document.querySelector("#data-cabecalho");
+    const todayLabel = document.querySelector("#data-atual");
 
     if (headingDate) {
         headingDate.textContent = currentDate;
@@ -142,37 +150,37 @@ function setPageDate() {
     }
 }
 
-function setSidebarOpen(isOpen) {
-    document.body.classList.toggle("sidebar-open", isOpen);
+function definirMenuLateralAberto(isOpen) {
+    document.body.classList.toggle("menu-lateral-aberto", isOpen);
     menuToggle.setAttribute("aria-expanded", String(isOpen));
     menuToggle.setAttribute("aria-label", isOpen ? "Fechar menu" : "Abrir menu");
 }
 
 navigationLinks.forEach((link) => {
     link.addEventListener("click", () => {
-        renderPage(link.dataset.page);
-        setSidebarOpen(false);
+        renderizarPagina(link.dataset.page);
+        definirMenuLateralAberto(false);
     });
 });
 
 document.querySelector("[data-page-link='dashboard']").addEventListener("click", (event) => {
     event.preventDefault();
-    renderPage("dashboard");
-    setSidebarOpen(false);
+    renderizarPagina("dashboard");
+    definirMenuLateralAberto(false);
 });
 
 menuToggle.addEventListener("click", () => {
     const isOpen = menuToggle.getAttribute("aria-expanded") === "true";
-    setSidebarOpen(!isOpen);
+    definirMenuLateralAberto(!isOpen);
 });
 
-sidebarBackdrop.addEventListener("click", () => setSidebarOpen(false));
+sidebarBackdrop.addEventListener("click", () => definirMenuLateralAberto(false));
 
 document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape" && document.body.classList.contains("sidebar-open")) {
-        setSidebarOpen(false);
+    if (event.key === "Escape" && document.body.classList.contains("menu-lateral-aberto")) {
+        definirMenuLateralAberto(false);
         menuToggle.focus();
     }
 });
 
-setPageDate();
+definirDataPagina();

@@ -1,6 +1,6 @@
-window.InventoryUI = (() => {
+window.TelaEstoque = (() => {
     const historyPageSize = 20;
-    const movementLabels = {
+    const rotulosMovimentacao = {
         entry: "Entrada",
         exit: "Saída",
         loss: "Perda",
@@ -12,17 +12,17 @@ window.InventoryUI = (() => {
     let overview;
     let historyPage = 1;
 
-    function escapeHTML(value) {
+    function escaparHTML(value) {
         const element = document.createElement("span");
         element.textContent = String(value ?? "");
         return element.innerHTML;
     }
 
-    function formatQuantity(value) {
+    function formatarQuantidade(value) {
         return new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 3 }).format(Number(value));
     }
 
-    function formatDate(value) {
+    function formatarData(value) {
         return new Intl.DateTimeFormat("pt-BR", {
             day: "2-digit",
             month: "2-digit",
@@ -32,72 +32,73 @@ window.InventoryUI = (() => {
         }).format(new Date(value));
     }
 
-    function setFeedback(message, type) {
-        const feedback = root.querySelector("#inventory-feedback");
+    function definirRetorno(message, type) {
+        const feedback = root.querySelector("#retorno-estoque");
         feedback.textContent = message || "";
-        feedback.className = message ? `inventory-feedback inventory-feedback-${type}` : "inventory-feedback";
+        const tipoRetorno = type === "error" ? "erro" : "sucesso";
+        feedback.className = message ? `retorno-estoque retorno-estoque-${tipoRetorno}` : "retorno-estoque";
     }
 
-    function renderShell() {
+    function montarEstrutura() {
         root.innerHTML = `
-            <section class="page-heading">
+            <section class="cabecalho-pagina">
                 <div>
-                    <p class="eyebrow">ACOMPANHAMENTO</p>
+                    <p class="rotulo-superior">ACOMPANHAMENTO</p>
                     <h1>Estoque</h1>
-                    <p class="page-description">Registre movimentações e acompanhe os níveis de estoque.</p>
+                    <p class="descricao-pagina">Registre movimentações e acompanhe os níveis de estoque.</p>
                 </div>
             </section>
 
-            <section class="inventory-summary" aria-label="Resumo do estoque">
-                <article class="inventory-summary-card">
+            <section class="resumo-estoque" aria-label="Resumo do estoque">
+                <article class="cartao-resumo-estoque">
                     <span>Variações ativas</span>
                     <strong id="inventory-variation-count">0</strong>
                 </article>
-                <article class="inventory-summary-card inventory-summary-alert">
+                <article class="cartao-resumo-estoque alerta-resumo-estoque">
                     <span>No mínimo ou abaixo</span>
                     <strong id="inventory-alert-count">0</strong>
                 </article>
             </section>
 
-            <section class="inventory-alert-panel" aria-labelledby="inventory-alert-title">
-                <div class="inventory-section-heading">
+            <section class="painel-alertas-estoque" aria-labelledby="inventory-alert-title">
+                <div class="cabecalho-secao-estoque">
                     <div>
                         <h2 id="inventory-alert-title">Alertas de estoque</h2>
                         <p>Variações no estoque mínimo ou abaixo dele.</p>
                     </div>
-                    <span class="inventory-alert-total" id="inventory-alert-total">0 alertas</span>
+                    <span class="total-alertas-estoque" id="total-alertas-estoque">0 alertas</span>
                 </div>
-                <div id="inventory-alert-list" aria-live="polite"></div>
+                <div id="lista-alertas-estoque" aria-live="polite"></div>
             </section>
 
-            <div class="inventory-layout">
-                <section class="inventory-panel" aria-labelledby="movement-form-title">
-                    <div class="inventory-section-heading">
+            <div class="disposicao-estoque">
+                <section class="painel-estoque" aria-labelledby="movement-form-title">
+                    <div class="cabecalho-secao-estoque">
                         <div>
                             <h2 id="movement-form-title">Registrar movimentação</h2>
                             <p>Escolha uma variação já cadastrada em Produtos.</p>
                         </div>
                     </div>
-                    <p id="inventory-no-products" class="inventory-no-products" hidden>
+                    <p id="estoque-sem-produtos" class="estoque-sem-produtos" hidden>
                         Cadastre primeiro um produto ativo com pelo menos uma variação ativa.
                     </p>
                     <form id="inventory-form" novalidate>
-                        <label class="form-field">
+                        <label class="campo-formulario">
                             <span>Produto <b aria-hidden="true">*</b></span>
                             <select id="inventory-product" name="productId" required>
                                 <option value="">Selecione um produto</option>
                             </select>
                         </label>
-                        <label class="form-field">
+                        <label class="campo-formulario">
                             <span>Variação <b aria-hidden="true">*</b></span>
                             <select id="inventory-variation" name="variationId" required disabled>
                                 <option value="">Selecione uma variação</option>
                             </select>
                         </label>
-                        <div class="inventory-current-stock" id="inventory-current-stock" aria-live="polite">
+                        <div class="saldo-atual-estoque" id="saldo-atual-estoque" aria-live="polite">
                             Selecione uma variação para ver o saldo atual.
                         </div>
-                        <label class="form-field">
+                        <label class="campo-formulario">
                             <span>Tipo de movimentação <b aria-hidden="true">*</b></span>
                             <select id="inventory-type" name="type" required>
                                 <option value="entry">Entrada de mercadoria</option>
@@ -106,29 +107,29 @@ window.InventoryUI = (() => {
                                 <option value="adjustment">Ajuste de quantidade</option>
                             </select>
                         </label>
-                        <label class="form-field">
+                        <label class="campo-formulario">
                             <span id="inventory-quantity-label">Quantidade de entrada <b aria-hidden="true">*</b></span>
                             <input id="inventory-quantity" name="quantity" type="number" min="0" step="any" placeholder="Informe a quantidade" required>
-                            <small class="field-help" id="inventory-quantity-help"></small>
+                            <small class="ajuda-campo" id="inventory-quantity-help"></small>
                         </label>
-                        <label class="form-field">
+                        <label class="campo-formulario">
                             <span>Motivo <b aria-hidden="true">*</b></span>
                             <textarea name="reason" rows="3" maxlength="300" placeholder="Ex.: Reposição do fornecedor" required></textarea>
                         </label>
-                        <div id="inventory-form-message" class="form-message" role="alert"></div>
-                        <button class="primary-button inventory-submit" type="submit">Registrar movimentação</button>
+                        <div id="inventory-form-message" class="mensagem-formulario" role="alert"></div>
+                        <button class="botao-principal botao-registrar-movimentacao" type="submit">Registrar movimentação</button>
                     </form>
                 </section>
 
-                <section class="inventory-panel inventory-history-panel" aria-labelledby="movement-history-title">
-                    <div class="inventory-section-heading inventory-history-heading">
+                <section class="painel-estoque painel-historico-estoque" aria-labelledby="movement-history-title">
+                    <div class="cabecalho-secao-estoque cabecalho-historico-estoque">
                         <div>
                             <h2 id="movement-history-title">Histórico de movimentações</h2>
                             <p>Entradas, saídas, perdas, ajustes e vendas futuras.</p>
                         </div>
-                        <label class="inventory-history-filter">
-                            <span class="visually-hidden">Filtrar histórico por tipo</span>
-                            <select id="inventory-history-filter">
+                        <label class="filtro-historico-estoque">
+                            <span class="visualmente-oculto">Filtrar histórico por tipo</span>
+                            <select id="filtro-historico-estoque">
                                 <option value="all">Todos os tipos</option>
                                 <option value="entry">Entradas</option>
                                 <option value="exit">Saídas</option>
@@ -138,19 +139,19 @@ window.InventoryUI = (() => {
                             </select>
                         </label>
                     </div>
-                    <div id="inventory-history" class="inventory-history" aria-live="polite"></div>
+                    <div id="historico-estoque" class="historico-estoque" aria-live="polite"></div>
                 </section>
             </div>
-            <div id="inventory-feedback" class="inventory-feedback" role="status"></div>
-            <footer class="page-footer">Cada movimentação fica vinculada aos IDs do produto e da variação.</footer>
+            <div id="retorno-estoque" class="retorno-estoque" role="status"></div>
+            <footer class="rodape-pagina">Cada movimentação fica vinculada aos IDs do produto e da variação.</footer>
         `;
 
-        bindEvents();
-        updateMovementType();
+        vincularEventos();
+        atualizarTipoMovimentacao();
     }
 
-    function renderAlerts() {
-        const list = root.querySelector("#inventory-alert-list");
+    function exibirAlertas() {
+        const list = root.querySelector("#lista-alertas-estoque");
         const alertCount = overview.alerts.length;
         const variationCount = overview.inventoryItems.filter((item) => (
             item.productActive && item.variationActive
@@ -158,11 +159,11 @@ window.InventoryUI = (() => {
 
         root.querySelector("#inventory-variation-count").textContent = String(variationCount);
         root.querySelector("#inventory-alert-count").textContent = String(alertCount);
-        root.querySelector("#inventory-alert-total").textContent = `${alertCount} ${alertCount === 1 ? "alerta" : "alertas"}`;
+        root.querySelector("#total-alertas-estoque").textContent = `${alertCount} ${alertCount === 1 ? "alerta" : "alertas"}`;
 
         if (alertCount === 0) {
             list.innerHTML = `
-                <div class="inventory-alert-empty">
+                <div class="alertas-estoque-vazios">
                     <span aria-hidden="true">✓</span>
                     <p>Nenhuma variação atingiu o estoque mínimo.</p>
                 </div>
@@ -171,13 +172,13 @@ window.InventoryUI = (() => {
         }
 
         list.innerHTML = `
-            <div class="inventory-alert-list">
+            <div class="lista-alertas-estoque">
                 ${overview.alerts.map((item) => `
-                    <article class="inventory-alert-item ${item.belowMinimum ? "is-below-minimum" : "is-at-minimum"}">
-                        <span class="inventory-alert-icon" aria-hidden="true">${item.belowMinimum ? "!" : "·"}</span>
-                        <div class="inventory-alert-copy">
-                            <strong>${escapeHTML(item.productName)} <span>— ${escapeHTML(item.variationName)}</span></strong>
-                            <small>${item.belowMinimum ? "Abaixo do mínimo" : "No estoque mínimo"} · Estoque ${formatQuantity(item.stock)} ${escapeHTML(item.unit)} · Mínimo ${formatQuantity(item.minimumStock)} ${escapeHTML(item.unit)}</small>
+                    <article class="item-alerta-estoque ${item.belowMinimum ? "abaixo-do-minimo" : "no-minimo"}">
+                        <span class="icone-alerta-estoque" aria-hidden="true">${item.belowMinimum ? "!" : "·"}</span>
+                        <div class="texto-alerta-estoque">
+                            <strong>${escaparHTML(item.productName)} <span>— ${escaparHTML(item.variationName)}</span></strong>
+                            <small>${item.belowMinimum ? "Abaixo do mínimo" : "No estoque mínimo"} · Estoque ${formatarQuantidade(item.stock)} ${escaparHTML(item.unit)} · Mínimo ${formatarQuantidade(item.minimumStock)} ${escaparHTML(item.unit)}</small>
                         </div>
                     </article>
                 `).join("")}
@@ -185,16 +186,16 @@ window.InventoryUI = (() => {
         `;
     }
 
-    function renderHistory() {
-        const history = root.querySelector("#inventory-history");
-        const filter = root.querySelector("#inventory-history-filter").value;
+    function exibirHistorico() {
+        const history = root.querySelector("#historico-estoque");
+        const filter = root.querySelector("#filtro-historico-estoque").value;
         const movements = overview.history.filter((movement) => (
             filter === "all" || movement.type === filter
         ));
 
         if (movements.length === 0) {
             history.innerHTML = `
-                <div class="inventory-history-empty">
+                <div class="historico-estoque-vazio">
                     <strong>${overview.history.length === 0 ? "Ainda não há movimentações" : "Nenhuma movimentação deste tipo"}</strong>
                     <span>${overview.history.length === 0
                         ? "As entradas, saídas e ajustes registrados aparecerão aqui."
@@ -211,42 +212,49 @@ window.InventoryUI = (() => {
         const endIndex = startIndex + visibleMovements.length;
 
         history.innerHTML = `
-            <div class="inventory-table-wrap">
-                <table class="inventory-table">
+            <div class="area-tabela-estoque">
+                <table class="tabela-estoque">
                     <thead>
                         <tr><th>Data</th><th>Produto / variação</th><th>Tipo</th><th>Quantidade / saldo</th><th>Motivo</th></tr>
                     </thead>
                     <tbody>
                         ${visibleMovements.map((movement) => {
-                            const typeClass = `movement-type-${movement.type}`;
+                            const tiposMovimentacao = {
+                                entry: "entrada",
+                                exit: "saida",
+                                loss: "perda",
+                                adjustment: "ajuste",
+                                sale: "venda"
+                            };
+                            const typeClass = `tipo-movimentacao-${tiposMovimentacao[movement.type] || "outro"}`;
                             const quantity = movement.type === "adjustment"
-                                ? `${formatQuantity(movement.previousQuantity)} → ${formatQuantity(movement.newQuantity)} ${escapeHTML(movement.unit)}`
-                                : `${movement.type === "entry" ? "+" : "−"}${formatQuantity(movement.quantity)} ${escapeHTML(movement.unit)}`;
+                                ? `${formatarQuantidade(movement.previousQuantity)} → ${formatarQuantidade(movement.newQuantity)} ${escaparHTML(movement.unit)}`
+                                : `${movement.type === "entry" ? "+" : "−"}${formatarQuantidade(movement.quantity)} ${escaparHTML(movement.unit)}`;
                             return `
                                 <tr>
-                                    <td class="movement-date">${escapeHTML(formatDate(movement.date))}</td>
-                                    <td><strong>${escapeHTML(movement.productName)}</strong><small>${escapeHTML(movement.variationName)}</small></td>
-                                    <td><span class="movement-type ${typeClass}">${movementLabels[movement.type] || "Movimentação"}</span></td>
-                                    <td class="movement-quantity">${quantity}</td>
-                                    <td class="movement-reason">${escapeHTML(movement.reason)}</td>
+                                    <td class="data-movimentacao">${escaparHTML(formatarData(movement.date))}</td>
+                                    <td><strong>${escaparHTML(movement.productName)}</strong><small>${escaparHTML(movement.variationName)}</small></td>
+                                    <td><span class="tipo-movimentacao ${typeClass}">${rotulosMovimentacao[movement.type] || "Movimentação"}</span></td>
+                                    <td class="quantidade-movimentacao">${quantity}</td>
+                                    <td class="motivo-movimentacao">${escaparHTML(movement.reason)}</td>
                                 </tr>
                             `;
                         }).join("")}
                     </tbody>
                 </table>
             </div>
-            <div class="inventory-history-footer">
-                <p class="inventory-history-count">Mostrando ${startIndex + 1}-${endIndex} de ${movements.length} ${movements.length === 1 ? "movimentação" : "movimentações"}</p>
-                <nav class="inventory-pagination" aria-label="Paginação do histórico de movimentações">
-                    <button class="secondary-button" type="button" data-history-page="-1" ${historyPage <= 1 ? "disabled" : ""}>Anterior</button>
+            <div class="rodape-historico-estoque">
+                <p class="contagem-historico-estoque">Mostrando ${startIndex + 1}-${endIndex} de ${movements.length} ${movements.length === 1 ? "movimentação" : "movimentações"}</p>
+                <nav class="paginacao-estoque" aria-label="Paginação do histórico de movimentações">
+                    <button class="botao-secundario" type="button" data-history-page="-1" ${historyPage <= 1 ? "disabled" : ""}>Anterior</button>
                     <span>Página ${historyPage} de ${pageCount}</span>
-                    <button class="secondary-button" type="button" data-history-page="1" ${historyPage >= pageCount ? "disabled" : ""}>Próxima</button>
+                    <button class="botao-secundario" type="button" data-history-page="1" ${historyPage >= pageCount ? "disabled" : ""}>Próxima</button>
                 </nav>
             </div>
         `;
     }
 
-    function fillProductOptions(selectedProductId, selectedVariationId) {
+    function preencherOpcoesProdutos(selectedProductId, selectedVariationId) {
         const productSelect = root.querySelector("#inventory-product");
         const variationSelect = root.querySelector("#inventory-variation");
         const activeProducts = overview.products;
@@ -254,18 +262,18 @@ window.InventoryUI = (() => {
         productSelect.innerHTML = `
             <option value="">Selecione um produto</option>
             ${activeProducts.map((product) => `
-                <option value="${escapeHTML(product.id)}">${escapeHTML(product.name)} · ${escapeHTML(product.code)}</option>
+                <option value="${escaparHTML(product.id)}">${escaparHTML(product.name)} · ${escaparHTML(product.code)}</option>
             `).join("")}
         `;
         productSelect.disabled = activeProducts.length === 0;
-        root.querySelector("#inventory-no-products").hidden = activeProducts.length > 0;
+        root.querySelector("#estoque-sem-produtos").hidden = activeProducts.length > 0;
 
         const hasProduct = activeProducts.some((product) => product.id === selectedProductId);
         productSelect.value = hasProduct ? selectedProductId : "";
-        fillVariationOptions(hasProduct ? selectedProductId : "", selectedVariationId);
+        preencherOpcoesVariacoes(hasProduct ? selectedProductId : "", selectedVariationId);
     }
 
-    function fillVariationOptions(productId, selectedVariationId) {
+    function preencherOpcoesVariacoes(productId, selectedVariationId) {
         const variationSelect = root.querySelector("#inventory-variation");
         const product = overview.products.find((item) => item.id === productId);
         const variations = product
@@ -275,25 +283,25 @@ window.InventoryUI = (() => {
         variationSelect.innerHTML = `
             <option value="">Selecione uma variação</option>
             ${variations.map((variation) => `
-                <option value="${escapeHTML(variation.id)}">${escapeHTML(variation.name)} · ${formatQuantity(variation.stock)} ${escapeHTML(variation.unit)}</option>
+                <option value="${escaparHTML(variation.id)}">${escaparHTML(variation.name)} · ${formatarQuantidade(variation.stock)} ${escaparHTML(variation.unit)}</option>
             `).join("")}
         `;
         variationSelect.disabled = variations.length === 0;
         const hasVariation = variations.some((variation) => variation.id === selectedVariationId);
         variationSelect.value = hasVariation ? selectedVariationId : "";
-        updateCurrentStock();
+        atualizarEstoqueAtual();
     }
 
-    function updateCurrentStock() {
+    function atualizarEstoqueAtual() {
         const selectedVariationId = root.querySelector("#inventory-variation").value;
         const item = overview.inventoryItems.find((variation) => variation.variationId === selectedVariationId);
         const message = item
-            ? `Saldo atual: ${formatQuantity(item.stock)} ${item.unit}`
+            ? `Saldo atual: ${formatarQuantidade(item.stock)} ${item.unit}`
             : "Selecione uma variação para ver o saldo atual.";
-        root.querySelector("#inventory-current-stock").textContent = message;
+        root.querySelector("#saldo-atual-estoque").textContent = message;
     }
 
-    function updateMovementType() {
+    function atualizarTipoMovimentacao() {
         const type = root.querySelector("#inventory-type").value;
         const label = root.querySelector("#inventory-quantity-label");
         const help = root.querySelector("#inventory-quantity-help");
@@ -320,26 +328,26 @@ window.InventoryUI = (() => {
         }
     }
 
-    async function refreshOverview(selection) {
+    async function atualizarVisaoGeral(selection) {
         const selected = selection || {};
         try {
-            overview = await window.InventoryService.getOverview();
-            renderAlerts();
-            renderHistory();
-            fillProductOptions(selected.productId, selected.variationId);
+            overview = await window.ServicoEstoque.obterVisaoGeral();
+            exibirAlertas();
+            exibirHistorico();
+            preencherOpcoesProdutos(selected.productId, selected.variationId);
             return true;
         } catch (error) {
-            root.querySelector("#inventory-alert-list").innerHTML = `
-                <div class="storage-error" role="alert">${escapeHTML(error.message || "Não foi possível carregar o estoque.")}</div>
+            root.querySelector("#lista-alertas-estoque").innerHTML = `
+                <div class="erro-armazenamento" role="alert">${escaparHTML(error.message || "Não foi possível carregar o estoque.")}</div>
             `;
-            root.querySelector("#inventory-history").innerHTML = `
-                <div class="storage-error" role="alert">Não foi possível consultar o histórico.</div>
+            root.querySelector("#historico-estoque").innerHTML = `
+                <div class="erro-armazenamento" role="alert">Não foi possível consultar o histórico.</div>
             `;
             return false;
         }
     }
 
-    async function handleSubmit(event) {
+    async function enviarFormulario(event) {
         event.preventDefault();
         const form = event.target;
         if (!form.reportValidity()) {
@@ -356,7 +364,7 @@ window.InventoryUI = (() => {
                 ? labels[invalidField.name]
                 : "os campos obrigatórios";
             root.querySelector("#inventory-form-message").textContent = `Preencha corretamente o campo ${label}.`;
-            root.querySelector("#inventory-form-message").className = "form-message form-message-error";
+            root.querySelector("#inventory-form-message").className = "mensagem-formulario mensagem-formulario-erro";
             if (invalidField) {
                 invalidField.focus();
             }
@@ -376,68 +384,69 @@ window.InventoryUI = (() => {
         submitButton.disabled = true;
         submitButton.textContent = "Registrando...";
         root.querySelector("#inventory-form-message").textContent = "";
-        root.querySelector("#inventory-form-message").className = "form-message";
+        root.querySelector("#inventory-form-message").className = "mensagem-formulario";
 
         try {
-            const movement = await window.InventoryService.registerMovement(input);
+            const movement = await window.ServicoEstoque.registrarMovimentacao(input);
             form.elements.quantity.value = "";
             form.elements.reason.value = "";
             historyPage = 1;
-            const refreshed = await refreshOverview({ productId, variationId });
-            setFeedback(
+            const refreshed = await atualizarVisaoGeral({ productId, variationId });
+            definirRetorno(
                 refreshed
-                    ? `Movimentação registrada. Saldo atualizado: ${formatQuantity(movement.previousQuantity)} → ${formatQuantity(movement.newQuantity)}.`
+                    ? `Movimentação registrada. Saldo atualizado: ${formatarQuantidade(movement.previousQuantity)} → ${formatarQuantidade(movement.newQuantity)}.`
                     : "Movimentação salva, mas não foi possível atualizar o resumo. Recarregue o módulo Estoque.",
                 refreshed ? "success" : "error"
             );
         } catch (error) {
             const message = root.querySelector("#inventory-form-message");
             message.textContent = error.message || "Não foi possível registrar a movimentação.";
-            message.className = "form-message form-message-error";
+            message.className = "mensagem-formulario mensagem-formulario-erro";
         } finally {
             submitButton.disabled = false;
             submitButton.textContent = "Registrar movimentação";
         }
     }
 
-    function bindEvents() {
+    function vincularEventos() {
         root.addEventListener("click", (event) => {
             const pageButton = event.target.closest("[data-history-page]");
             if (pageButton && !pageButton.disabled) {
                 historyPage += Number(pageButton.dataset.historyPage);
-                renderHistory();
+                exibirHistorico();
             }
         });
         root.addEventListener("submit", (event) => {
             if (event.target.id === "inventory-form") {
-                handleSubmit(event);
+                enviarFormulario(event);
             }
         });
         root.addEventListener("change", (event) => {
             if (event.target.id === "inventory-product") {
-                fillVariationOptions(event.target.value, "");
+                preencherOpcoesVariacoes(event.target.value, "");
             } else if (event.target.id === "inventory-variation") {
-                updateCurrentStock();
+                atualizarEstoqueAtual();
             } else if (event.target.id === "inventory-type") {
-                updateMovementType();
-            } else if (event.target.id === "inventory-history-filter") {
+                atualizarTipoMovimentacao();
+            } else if (event.target.id === "filtro-historico-estoque") {
                 historyPage = 1;
-                renderHistory();
+                exibirHistorico();
             }
         });
     }
 
-    async function mount(container) {
+    async function montar(container) {
         root = container;
-        renderShell();
-        await refreshOverview();
+        montarEstrutura();
+        await atualizarVisaoGeral();
     }
 
-    function unmount() {
+    function desmontar() {
         root = undefined;
         overview = undefined;
         historyPage = 1;
     }
 
-    return { mount, unmount };
+    return { montar, desmontar };
 })();
+

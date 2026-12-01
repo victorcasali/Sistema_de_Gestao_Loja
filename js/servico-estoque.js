@@ -1,7 +1,7 @@
-window.InventoryService = (() => {
-    const movementTypes = new Set(["entry", "exit", "loss", "adjustment"]);
+window.ServicoEstoque = (() => {
+    const tiposMovimentacao = new Set(["entry", "exit", "loss", "adjustment"]);
 
-    function requiredText(value, label) {
+    function textoObrigatorio(value, label) {
         const text = String(value || "").trim();
         if (!text) {
             throw new Error(`Informe ${label}.`);
@@ -9,7 +9,7 @@ window.InventoryService = (() => {
         return text;
     }
 
-    function quantityValue(value, label, allowZero) {
+    function validarQuantidade(value, label, allowZero) {
         if (value === null || value === undefined || String(value).trim() === "") {
             throw new Error(`Informe ${label}.`);
         }
@@ -21,10 +21,10 @@ window.InventoryService = (() => {
         return quantity;
     }
 
-    async function getOverview() {
+    async function obterVisaoGeral() {
         const [products, movements] = await Promise.all([
-            window.StoreDB.getProducts(),
-            window.StoreDB.getAll("stockMovements")
+            window.BancoDados.listarProdutos(),
+            window.BancoDados.listarTodos("stockMovements")
         ]);
         const productById = new Map(products.map((product) => [product.id, product]));
         const variationById = new Map();
@@ -81,37 +81,38 @@ window.InventoryService = (() => {
         };
     }
 
-    async function registerMovement(input) {
+    async function registrarMovimentacao(input) {
         const type = input.type;
-        if (!movementTypes.has(type)) {
+        if (!tiposMovimentacao.has(type)) {
             throw new Error("Selecione um tipo de movimentação válido.");
         }
 
         const movement = {
-            id: window.StoreDB.createId(),
-            productId: requiredText(input.productId, "um produto"),
-            variationId: requiredText(input.variationId, "uma variação"),
+            id: window.BancoDados.gerarId(),
+            productId: textoObrigatorio(input.productId, "um produto"),
+            variationId: textoObrigatorio(input.variationId, "uma variação"),
             type,
-            reason: requiredText(input.reason, "o motivo da movimentação"),
+            reason: textoObrigatorio(input.reason, "o motivo da movimentação"),
             date: new Date().toISOString()
         };
 
         if (type === "adjustment") {
-            movement.targetQuantity = quantityValue(input.quantity, "a nova quantidade", true);
+            movement.targetQuantity = validarQuantidade(input.quantity, "a nova quantidade", true);
         } else {
-            movement.quantity = quantityValue(input.quantity, "a quantidade da movimentação", false);
+            movement.quantity = validarQuantidade(input.quantity, "a quantidade da movimentação", false);
         }
 
-        return window.StoreDB.recordStockMovement(movement);
+        return window.BancoDados.registrarMovimentacaoEstoque(movement);
     }
 
-    function saveSaleWithStock(sale, items) {
-        return window.StoreDB.saveSaleWithStock(sale, items);
+    function salvarVendaComEstoque(sale, items) {
+        return window.BancoDados.salvarVendaComEstoque(sale, items);
     }
 
     return {
-        getOverview,
-        registerMovement,
-        saveSaleWithStock
+        obterVisaoGeral,
+        registrarMovimentacao,
+        salvarVendaComEstoque
     };
 })();
+

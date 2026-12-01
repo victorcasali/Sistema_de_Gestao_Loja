@@ -1,7 +1,7 @@
-window.StoreDB = (() => {
-    const DATABASE_NAME = "raiz-loja";
-    const DATABASE_VERSION = 1;
-    const STORE_NAMES = [
+window.BancoDados = (() => {
+    const NOME_BANCO_DADOS = "raiz-loja";
+    const VERSAO_BANCO_DADOS = 1;
+    const NOMES_ARMAZENAMENTOS = [
         "products",
         "variations",
         "stockMovements",
@@ -10,10 +10,10 @@ window.StoreDB = (() => {
         "expenses"
     ];
 
-    let database;
-    let openingDatabase;
+    let bancoDados;
+    let abrindoBancoDados;
 
-    function createId() {
+    function gerarId() {
         if (window.crypto && typeof window.crypto.randomUUID === "function") {
             return window.crypto.randomUUID();
         }
@@ -30,21 +30,21 @@ window.StoreDB = (() => {
         return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
     }
 
-    function open() {
-        if (database) {
-            return Promise.resolve(database);
+    function abrirBanco() {
+        if (bancoDados) {
+            return Promise.resolve(bancoDados);
         }
 
-        if (openingDatabase) {
-            return openingDatabase;
+        if (abrindoBancoDados) {
+            return abrindoBancoDados;
         }
 
         if (!window.indexedDB) {
             return Promise.reject(new Error("Este navegador não oferece suporte ao IndexedDB."));
         }
 
-        openingDatabase = new Promise((resolve, reject) => {
-            const request = window.indexedDB.open(DATABASE_NAME, DATABASE_VERSION);
+        abrindoBancoDados = new Promise((resolve, reject) => {
+            const request = window.indexedDB.open(NOME_BANCO_DADOS, VERSAO_BANCO_DADOS);
 
             request.onupgradeneeded = () => {
                 const db = request.result;
@@ -119,12 +119,12 @@ window.StoreDB = (() => {
             };
 
             request.onsuccess = () => {
-                database = request.result;
-                database.onversionchange = () => {
-                    database.close();
-                    database = undefined;
+                bancoDados = request.result;
+                bancoDados.onversionchange = () => {
+                    bancoDados.close();
+                    bancoDados = undefined;
                 };
-                resolve(database);
+                resolve(bancoDados);
             };
 
             request.onerror = () => {
@@ -136,21 +136,21 @@ window.StoreDB = (() => {
             };
         }).then(
             (db) => {
-                openingDatabase = undefined;
+                abrindoBancoDados = undefined;
                 return db;
             },
             (error) => {
-                openingDatabase = undefined;
+                abrindoBancoDados = undefined;
                 throw error;
             }
         );
 
-        return openingDatabase;
+        return abrindoBancoDados;
     }
 
-    function runTransaction(storeNames, mode, configure) {
-        return open().then((db) => new Promise((resolve, reject) => {
-            const transaction = db.transaction(storeNames, mode);
+    function executarTransacao(nomesArmazenamentos, mode, configure) {
+        return abrirBanco().then((db) => new Promise((resolve, reject) => {
+            const transaction = db.transaction(nomesArmazenamentos, mode);
             let result;
             let operationError;
 
@@ -183,21 +183,21 @@ window.StoreDB = (() => {
         }));
     }
 
-    function getAll(storeName) {
-        return runTransaction([storeName], "readonly", (transaction, setResult) => {
+    function listarTodos(storeName) {
+        return executarTransacao([storeName], "readonly", (transaction, setResult) => {
             const request = transaction.objectStore(storeName).getAll();
             request.onsuccess = () => setResult(request.result);
         });
     }
 
-    function getProducts() {
-        return runTransaction(["products", "variations"], "readonly", (transaction, setResult) => {
+    function listarProdutos() {
+        return executarTransacao(["products", "variations"], "readonly", (transaction, setResult) => {
             const productsRequest = transaction.objectStore("products").getAll();
             const variationsRequest = transaction.objectStore("variations").getAll();
             let products;
             let variations;
 
-            function setProductsIfReady() {
+            function definirProdutosQuandoProntos() {
                 if (!products || !variations) {
                     return;
                 }
@@ -217,26 +217,26 @@ window.StoreDB = (() => {
 
             productsRequest.onsuccess = () => {
                 products = productsRequest.result;
-                setProductsIfReady();
+                definirProdutosQuandoProntos();
             };
 
             variationsRequest.onsuccess = () => {
                 variations = variationsRequest.result;
-                setProductsIfReady();
+                definirProdutosQuandoProntos();
             };
         });
     }
 
-    function getProduct(productId) {
-        return getProducts().then((products) => (
+    function obterProduto(productId) {
+        return listarProdutos().then((products) => (
             products.find((product) => product.id === productId) || null
         ));
     }
 
-    function saveProduct(product) {
-        const storeNames = ["products", "variations", "saleItems", "stockMovements"];
+    function salvarProduto(product) {
+        const nomesArmazenamentos = ["products", "variations", "saleItems", "stockMovements"];
 
-        return runTransaction(storeNames, "readwrite", (transaction, setResult, abort, captureError) => {
+        return executarTransacao(nomesArmazenamentos, "readwrite", (transaction, setResult, abort, captureError) => {
             const productStore = transaction.objectStore("products");
             const variationStore = transaction.objectStore("variations");
             const stockMovementStore = transaction.objectStore("stockMovements");
@@ -247,14 +247,14 @@ window.StoreDB = (() => {
                 const existingVariationIds = new Set(existingVariations.map((variation) => variation.id));
                 const submittedIds = new Set(product.variations.map((variation) => variation.id));
                 const removedVariations = existingVariations.filter((variation) => !submittedIds.has(variation.id));
-                const trackWriteError = (request) => {
+                const acompanharErroGravacao = (request) => {
                     request.onerror = () => {
                         captureError(request.error || new Error("Não foi possível gravar os dados."));
                     };
                 };
 
-                const saveChanges = () => {
-                    trackWriteError(productStore.put({
+                const salvarAlteracoes = () => {
+                    acompanharErroGravacao(productStore.put({
                         id: product.id,
                         name: product.name,
                         category: product.category,
@@ -270,7 +270,7 @@ window.StoreDB = (() => {
                     removedVariations.forEach((variation) => variationStore.delete(variation.id));
 
                     product.variations.forEach((variation) => {
-                        trackWriteError(variationStore.put({
+                        acompanharErroGravacao(variationStore.put({
                             id: variation.id,
                             productId: product.id,
                             name: variation.name,
@@ -285,8 +285,8 @@ window.StoreDB = (() => {
                         }));
 
                         if (!existingVariationIds.has(variation.id) && variation.stock > 0) {
-                            trackWriteError(stockMovementStore.add({
-                                id: createId(),
+                            acompanharErroGravacao(stockMovementStore.add({
+                                id: gerarId(),
                                 productId: product.id,
                                 variationId: variation.id,
                                 type: "entry",
@@ -303,7 +303,7 @@ window.StoreDB = (() => {
                 };
 
                 if (removedVariations.length === 0) {
-                    saveChanges();
+                    salvarAlteracoes();
                     return;
                 }
 
@@ -328,7 +328,7 @@ window.StoreDB = (() => {
                                 if (variantIsInUse) {
                                     abort(new Error("Não é possível remover uma variação que já possui movimentações ou vendas."));
                                 } else {
-                                    saveChanges();
+                                    salvarAlteracoes();
                                 }
                             }
                         };
@@ -338,12 +338,12 @@ window.StoreDB = (() => {
         });
     }
 
-    function importProducts(products) {
+    function importarProdutos(products) {
         if (!Array.isArray(products) || products.length === 0) {
             throw new Error("O arquivo não contém produtos para importar.");
         }
 
-        return runTransaction(
+        return executarTransacao(
             ["products", "variations", "stockMovements"],
             "readwrite",
             (transaction, setResult) => {
@@ -370,7 +370,7 @@ window.StoreDB = (() => {
 
                         if (variation.stock > 0) {
                             movementStore.add({
-                                id: createId(),
+                                id: gerarId(),
                                 productId: product.id,
                                 variationId: variation.id,
                                 type: "entry",
@@ -389,7 +389,7 @@ window.StoreDB = (() => {
         );
     }
 
-    function recordStockMovement(input) {
+    function registrarMovimentacaoEstoque(input) {
         const supportedTypes = new Set(["entry", "exit", "loss", "adjustment", "sale"]);
         const type = input && input.type;
         const reason = String(input && input.reason || "").trim();
@@ -405,7 +405,7 @@ window.StoreDB = (() => {
         }
 
         const movement = {
-            id: input.id || createId(),
+            id: input.id || gerarId(),
             productId: input.productId,
             variationId: input.variationId,
             type,
@@ -416,7 +416,7 @@ window.StoreDB = (() => {
             saleId: input.saleId || undefined
         };
 
-        return runTransaction(["variations", "stockMovements"], "readwrite", (transaction, setResult, abort, captureError) => {
+        return executarTransacao(["variations", "stockMovements"], "readwrite", (transaction, setResult, abort, captureError) => {
             const variationStore = transaction.objectStore("variations");
             const movementStore = transaction.objectStore("stockMovements");
             const request = variationStore.get(movement.variationId);
@@ -489,7 +489,7 @@ window.StoreDB = (() => {
         });
     }
 
-    function saveSaleWithStock(sale, items) {
+    function salvarVendaComEstoque(sale, items) {
         if (!sale || !sale.id) {
             throw new Error("A venda precisa ter um identificador.");
         }
@@ -523,7 +523,7 @@ window.StoreDB = (() => {
             subtotalCents += lineTotalCents;
 
             return {
-                id: item.id || createId(),
+                id: item.id || gerarId(),
                 saleId: sale.id,
                 productId: item.productId,
                 variationId: item.variationId,
@@ -564,7 +564,7 @@ window.StoreDB = (() => {
             productByVariation.set(item.variationId, item.productId);
         });
 
-        return runTransaction(
+        return executarTransacao(
             ["sales", "saleItems", "variations", "stockMovements"],
             "readwrite",
             (transaction, setResult, abort, captureError) => {
@@ -602,6 +602,12 @@ window.StoreDB = (() => {
                             return;
                         }
 
+                        if (!Number.isFinite(Number(variation.cost)) || Number(variation.cost) < 0) {
+                            failed = true;
+                            abort(new Error("Não foi possível registrar o custo da variação vendida."));
+                            return;
+                        }
+
                         if (Number(variation.stock) < group.quantity) {
                             failed = true;
                             abort(new Error(`Estoque insuficiente para concluir a venda. Disponível: ${variation.stock}.`));
@@ -622,14 +628,18 @@ window.StoreDB = (() => {
                             });
 
                             saleItems.forEach((item) => {
-                                saleItemStore.add(item).onerror = (event) => {
+                                const savedItem = {
+                                    ...item,
+                                    unitCost: Number(variations.get(item.variationId).cost)
+                                };
+                                saleItemStore.add(savedItem).onerror = (event) => {
                                     captureError(event.target.error);
                                 };
                                 const previousQuantity = remainingByVariation.get(item.variationId);
                                 const newQuantity = previousQuantity - item.quantity;
                                 remainingByVariation.set(item.variationId, newQuantity);
                                 movementStore.add({
-                                    id: createId(),
+                                    id: gerarId(),
                                     saleId: sale.id,
                                     productId: item.productId,
                                     variationId: item.variationId,
@@ -653,7 +663,10 @@ window.StoreDB = (() => {
                                 });
                                 request.onerror = () => captureError(request.error);
                             });
-                            setResult({ sale: savedSale, items: saleItems });
+                            setResult({ sale: savedSale, items: saleItems.map((item) => ({
+                                ...item,
+                                unitCost: Number(variations.get(item.variationId).cost)
+                            })) });
                         }
                     };
                 });
@@ -661,25 +674,61 @@ window.StoreDB = (() => {
         );
     }
 
-    function getSchema() {
-        return open().then((db) => ({
-            name: DATABASE_NAME,
+    function salvarDespesa(input) {
+        const description = String(input && input.descricao || "").trim();
+        const category = String(input && input.categoria || "").trim();
+        const date = String(input && input.data || "");
+        const amount = Number(input && input.valor);
+        const amountCents = Math.round(amount * 100);
+
+        if (!description || description.length > 160) {
+            throw new Error("A descrição da despesa deve ter entre 1 e 160 caracteres.");
+        }
+        if (!category) {
+            throw new Error("Selecione uma categoria para a despesa.");
+        }
+        if (!Number.isFinite(Date.parse(date))) {
+            throw new Error("Informe uma data válida para a despesa.");
+        }
+        if (!Number.isFinite(amount) || amount <= 0 || !Number.isSafeInteger(amountCents)) {
+            throw new Error("O valor da despesa deve ser maior que zero e válido.");
+        }
+
+        const expense = {
+            id: input.id || gerarId(),
+            date,
+            description,
+            category,
+            amount: amountCents / 100
+        };
+
+        return executarTransacao(["expenses"], "readwrite", (transaction, setResult, abort, captureError) => {
+            const request = transaction.objectStore("expenses").add(expense);
+            request.onsuccess = () => setResult(expense);
+            request.onerror = () => captureError(request.error);
+        });
+    }
+
+    function obterEsquema() {
+        return abrirBanco().then((db) => ({
+            name: NOME_BANCO_DADOS,
             version: db.version,
             stores: Array.from(db.objectStoreNames)
         }));
     }
 
     return {
-        open,
-        getAll,
-        getProducts,
-        getProduct,
-        saveProduct,
-        importProducts,
-        createId,
-        recordStockMovement,
-        saveSaleWithStock,
-        getSchema,
-        storeNames: STORE_NAMES
+        abrirBanco,
+        listarTodos,
+        listarProdutos,
+        obterProduto,
+        salvarProduto,
+        importarProdutos,
+        gerarId,
+        registrarMovimentacaoEstoque,
+        salvarVendaComEstoque,
+        salvarDespesa,
+        obterEsquema,
+        nomesArmazenamentos: NOMES_ARMAZENAMENTOS
     };
 })();

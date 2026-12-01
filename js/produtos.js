@@ -1,5 +1,5 @@
-window.ProductsUI = (() => {
-    const units = [
+window.TelaProdutos = (() => {
+    const unidades = [
         ["un", "Unidade"],
         ["kg", "Quilograma (kg)"],
         ["g", "Grama (g)"],
@@ -27,74 +27,77 @@ window.ProductsUI = (() => {
     let listObjectUrls = [];
     let previewObjectUrl;
 
-    function escapeHTML(value) {
+    function escaparHTML(value) {
         const element = document.createElement("span");
         element.textContent = String(value ?? "");
         return element.innerHTML;
     }
 
-    function revokeListImages() {
+    function liberarImagensDaLista() {
         listObjectUrls.forEach((url) => URL.revokeObjectURL(url));
         listObjectUrls = [];
     }
 
-    function setFormMessage(message, type) {
+    function definirMensagemFormulario(message, type) {
         const messageElement = root.querySelector("#product-form-message");
         if (!messageElement) {
             return;
         }
 
         messageElement.textContent = message || "";
-        messageElement.className = message ? `form-message form-message-${type}` : "form-message";
+        const tipoMensagem = type === "error" ? "erro" : "sucesso";
+        messageElement.className = message
+            ? `mensagem-formulario mensagem-formulario-${tipoMensagem}`
+            : "mensagem-formulario";
     }
 
-    function renderVariation(variation, number) {
+    function renderizarVariacao(variation, number) {
         const item = variation || {};
         const selectedUnit = item.unit || "";
         const stockReadOnly = Boolean(item.id);
 
         return `
-            <fieldset class="variation-card">
+            <fieldset class="cartao-variacao">
                 <legend>Variação ${number}</legend>
-                <input type="hidden" name="variationId" value="${escapeHTML(item.id || "")}">
-                <div class="variation-grid">
-                    <label class="form-field variation-name">
+                <input type="hidden" name="variationId" value="${escaparHTML(item.id || "")}">
+                <div class="grade-variacoes">
+                    <label class="campo-formulario nome-variacao">
                         <span>Nome ou características <b aria-hidden="true">*</b></span>
-                        <input name="variationName" type="text" maxlength="100" value="${escapeHTML(item.name || "")}" placeholder="Ex.: Branca pequena" required>
+                        <input name="variationName" type="text" maxlength="100" value="${escaparHTML(item.name || "")}" placeholder="Ex.: Branca pequena" required>
                     </label>
-                    <label class="form-field">
+                    <label class="campo-formulario">
                         <span>Custo de aquisição <b aria-hidden="true">*</b></span>
                         <input name="variationCost" type="number" min="0" step="0.01" value="${item.cost ?? ""}" placeholder="0,00" required>
                     </label>
-                    <label class="form-field">
+                    <label class="campo-formulario">
                         <span>Preço de venda <b aria-hidden="true">*</b></span>
                         <input name="variationPrice" type="number" min="0" step="0.01" value="${item.salePrice ?? ""}" placeholder="0,00" required>
                     </label>
-                    <label class="form-field">
+                    <label class="campo-formulario">
                         <span>Quantidade em estoque <b aria-hidden="true">*</b></span>
                         <input name="variationStock" type="number" min="0" step="any" value="${item.stock ?? ""}" placeholder="0" required ${stockReadOnly ? "readonly" : ""}>
-                        ${stockReadOnly ? '<small class="field-help">Para alterar o saldo, use o módulo Estoque.</small>' : ""}
+                        ${stockReadOnly ? '<small class="ajuda-campo">Para alterar o saldo, use o módulo Estoque.</small>' : ""}
                     </label>
-                    <label class="form-field">
+                    <label class="campo-formulario">
                         <span>Estoque mínimo <b aria-hidden="true">*</b></span>
                         <input name="variationMinimumStock" type="number" min="0" step="any" value="${item.minimumStock ?? ""}" placeholder="0" required>
                     </label>
-                    <label class="form-field">
+                    <label class="campo-formulario">
                         <span>Unidade de medida <b aria-hidden="true">*</b></span>
                         <select name="variationUnit" required>
                             <option value="">Selecione</option>
-                            ${units.map(([value, label]) => `
+                            ${unidades.map(([value, label]) => `
                                 <option value="${value}" ${selectedUnit === value ? "selected" : ""}>${label}</option>
                             `).join("")}
                         </select>
                     </label>
                 </div>
-                <button class="remove-variation-button" type="button" data-action="remove-variation" aria-label="Remover variação ${number}" ${number === 1 ? "disabled" : ""}>Remover variação</button>
+                <button class="botao-remover-variacao" type="button" data-action="remove-variation" aria-label="Remover variação ${number}" ${number === 1 ? "disabled" : ""}>Remover variação</button>
             </fieldset>
         `;
     }
 
-    function renderForm(product) {
+    function renderizarFormulario(product) {
         const currentProduct = product || {};
         const variations = currentProduct.variations && currentProduct.variations.length
             ? currentProduct.variations
@@ -106,110 +109,110 @@ window.ProductsUI = (() => {
             previewObjectUrl = undefined;
         }
 
-        let imagePreview = '<span class="image-placeholder">Sem imagem</span>';
+        let imagePreview = '<span class="imagem-reserva">Sem imagem</span>';
         if (hasImage) {
             previewObjectUrl = URL.createObjectURL(currentProduct.image);
             imagePreview = `<img src="${previewObjectUrl}" alt="Imagem atual do produto">`;
         }
 
         return `
-            <section class="product-form-panel" aria-labelledby="product-form-title">
-                <div class="product-form-heading">
+            <section class="painel-formulario-produto" aria-labelledby="product-form-title">
+                <div class="cabecalho-formulario-produto">
                     <div>
-                        <p class="eyebrow">${product ? "EDIÇÃO" : "NOVO CADASTRO"}</p>
+                        <p class="rotulo-superior">${product ? "EDIÇÃO" : "NOVO CADASTRO"}</p>
                         <h2 id="product-form-title">${product ? "Editar produto" : "Cadastrar produto"}</h2>
                     </div>
-                    <button class="icon-close-button" type="button" data-action="close-form" aria-label="Fechar formulário">×</button>
+                    <button class="botao-fechar-icone" type="button" data-action="close-form" aria-label="Fechar formulário">×</button>
                 </div>
                 <form id="product-form" novalidate>
-                    <input type="hidden" name="productId" value="${escapeHTML(currentProduct.id || "")}">
-                    <div class="product-fields-grid">
-                        <label class="form-field">
+                    <input type="hidden" name="productId" value="${escaparHTML(currentProduct.id || "")}">
+                    <div class="grade-campos-produto">
+                        <label class="campo-formulario">
                             <span>Nome do produto <b aria-hidden="true">*</b></span>
-                            <input name="productName" type="text" maxlength="120" value="${escapeHTML(currentProduct.name || "")}" placeholder="Ex.: Vela artesanal" required>
+                            <input name="productName" type="text" maxlength="120" value="${escaparHTML(currentProduct.name || "")}" placeholder="Ex.: Vela artesanal" required>
                         </label>
-                        <label class="form-field">
+                        <label class="campo-formulario">
                             <span>Categoria <b aria-hidden="true">*</b></span>
-                            <input name="productCategory" type="text" maxlength="80" value="${escapeHTML(currentProduct.category || "")}" placeholder="Ex.: Velas" required>
+                            <input name="productCategory" type="text" maxlength="80" value="${escaparHTML(currentProduct.category || "")}" placeholder="Ex.: Velas" required>
                         </label>
-                        <label class="form-field">
+                        <label class="campo-formulario">
                             <span>Código <b aria-hidden="true">*</b></span>
-                            <input name="productCode" type="text" maxlength="50" value="${escapeHTML(currentProduct.code || "")}" placeholder="Código único do produto" required>
+                            <input name="productCode" type="text" maxlength="50" value="${escaparHTML(currentProduct.code || "")}" placeholder="Código único do produto" required>
                         </label>
-                        <div class="form-field image-field">
+                        <div class="campo-formulario campo-imagem">
                             <span>Imagem <small>(opcional)</small></span>
-                            <div class="image-picker">
-                                <div class="image-preview" id="image-preview">${imagePreview}</div>
-                                <label class="file-picker-button">
+                            <div class="seletor-imagem">
+                                <div class="previa-imagem" id="previa-imagem">${imagePreview}</div>
+                                <label class="botao-selecionar-arquivo">
                                     <span>${hasImage ? "Trocar imagem" : "Adicionar imagem"}</span>
                                     <input name="productImage" type="file" accept="image/*" aria-label="Adicionar ou trocar imagem do produto">
                                 </label>
                             </div>
-                            <small class="field-help">Você também pode deixar sem foto.</small>
+                            <small class="ajuda-campo">Você também pode deixar sem foto.</small>
                         </div>
-                        <label class="form-field description-field">
+                        <label class="campo-formulario campo-descricao">
                             <span>Descrição <small>(opcional)</small></span>
-                            <textarea name="productDescription" rows="3" maxlength="1000" placeholder="Detalhes sobre o produto">${escapeHTML(currentProduct.description || "")}</textarea>
+                            <textarea name="productDescription" rows="3" maxlength="1000" placeholder="Detalhes sobre o produto">${escaparHTML(currentProduct.description || "")}</textarea>
                         </label>
                     </div>
 
-                    <div class="variations-heading">
+                    <div class="cabecalho-variacoes">
                         <div>
                             <h3>Variações</h3>
                             <p>Todo produto precisa de pelo menos uma variação completa. Preencha os campos com *; adicione outras para tamanhos, cores ou apresentações diferentes.</p>
                         </div>
-                        <button class="secondary-button add-variation-button" type="button" data-action="add-variation">+ Adicionar variação</button>
+                        <button class="botao-secundario botao-adicionar-variacao" type="button" data-action="add-variation">+ Adicionar variação</button>
                     </div>
-                    <div id="variation-list" class="variation-list">
-                        ${variations.map((variation, index) => renderVariation(variation, index + 1)).join("")}
+                    <div id="lista-variacoes" class="lista-variacoes">
+                        ${variations.map((variation, index) => renderizarVariacao(variation, index + 1)).join("")}
                     </div>
 
                     ${product ? `
-                        <label class="active-checkbox">
+                        <label class="caixa-selecao-ativo">
                             <input name="productActive" type="checkbox" ${currentProduct.active !== false ? "checked" : ""}>
                             <span>Produto ativo e disponível no catálogo</span>
                         </label>
                     ` : ""}
 
-                    <div id="product-form-message" class="form-message" role="alert"></div>
-                    <div class="form-actions">
-                        <button class="secondary-button" type="button" data-action="close-form">Cancelar</button>
-                        <button class="primary-button" type="submit">${product ? "Salvar alterações" : "Salvar produto"}</button>
+                    <div id="product-form-message" class="mensagem-formulario" role="alert"></div>
+                    <div class="acoes-formulario">
+                        <button class="botao-secundario" type="button" data-action="close-form">Cancelar</button>
+                        <button class="botao-principal" type="submit">${product ? "Salvar alterações" : "Salvar produto"}</button>
                     </div>
                 </form>
             </section>
         `;
     }
 
-    function renderProductsList() {
-        const list = root.querySelector("#products-list");
+    function exibirListaProdutos() {
+        const list = root.querySelector("#lista-produtos");
         if (!list) {
             return;
         }
 
-        revokeListImages();
+        liberarImagensDaLista();
 
         if (products.length === 0) {
             const search = root.querySelector("#product-search").value.trim();
             list.innerHTML = `
-                <div class="products-empty-state">
-                    <span class="empty-icon" aria-hidden="true">◇</span>
+                <div class="estado-vazio-produtos">
+                    <span class="icone-vazio" aria-hidden="true">◇</span>
                     <h2>${search ? "Nenhum produto encontrado" : "Seu catálogo começa aqui"}</h2>
                     <p>${search
                         ? "Tente outro nome, categoria ou código."
                         : "Cadastre o primeiro produto para começar a organizar seu catálogo."}</p>
-                    ${search ? "" : '<button class="primary-button" type="button" data-action="create-product">Cadastrar produto</button>'}
+                    ${search ? "" : '<button class="botao-principal" type="button" data-action="create-product">Cadastrar produto</button>'}
                 </div>
             `;
             return;
         }
 
         const rows = products.map((product) => {
-            let image = '<span class="product-image-placeholder" aria-hidden="true">◇</span>';
+            let image = '<span class="imagem-produto-reserva" aria-hidden="true">◇</span>';
             if (product.image instanceof Blob) {
                 const imageUrl = URL.createObjectURL(product.image);
                 listObjectUrls.push(imageUrl);
-                image = `<img class="product-thumbnail" src="${imageUrl}" alt="">`;
+                image = `<img class="miniatura-produto" src="${imageUrl}" alt="">`;
             }
 
             const activeVariations = product.variations.filter((variation) => variation.active !== false);
@@ -217,78 +220,78 @@ window.ProductsUI = (() => {
             const variationNames = activeVariations.map((variation) => `• ${variation.name}`).join("\n")
                 || "Nenhuma variação ativa";
             const variationPreview = `Variações:\n${variationNames}`;
-            const statusClass = product.active ? "product-status-active" : "product-status-inactive";
+            const statusClass = product.active ? "status-produto-ativo" : "status-produto-inativo";
             const statusText = product.active ? "Ativo" : "Inativo";
             const actionLabel = product.active ? "Desativar" : "Ativar";
-            const escapedName = escapeHTML(product.name);
+            const escapedName = escaparHTML(product.name);
 
             return `
                 <tr>
                     <td>
-                        <div class="product-table-name">
+                        <div class="nome-produto-tabela">
                             ${image}
-                            <span><strong>${escapedName}</strong><small>${escapeHTML(product.code)}</small></span>
+                            <span><strong>${escapedName}</strong><small>${escaparHTML(product.code)}</small></span>
                         </div>
                     </td>
-                    <td>${escapeHTML(product.category)}</td>
+                    <td>${escaparHTML(product.category)}</td>
                     <td>
                         <span
-                            class="variation-preview"
-                            title="${escapeHTML(variationPreview)}"
-                            aria-label="${escapeHTML(variationPreview)}"
+                            class="previa-variacoes"
+                            title="${escaparHTML(variationPreview)}"
+                            aria-label="${escaparHTML(variationPreview)}"
                             role="note"
                             tabindex="0"
                         >${variationCount} ${variationCount === 1 ? "variação" : "variações"}</span>
                     </td>
-                    <td><span class="product-status ${statusClass}">${statusText}</span></td>
-                    <td class="product-actions">
-                        <button class="text-action" type="button" data-action="edit-product" data-id="${escapeHTML(product.id)}">Editar</button>
-                        <button class="text-action ${product.active ? "text-action-danger" : ""}" type="button" data-action="toggle-product" data-id="${escapeHTML(product.id)}" data-active="${product.active ? "true" : "false"}">${actionLabel}</button>
+                    <td><span class="status-produto ${statusClass}">${statusText}</span></td>
+                    <td class="acoes-produto">
+                        <button class="acao-textual" type="button" data-action="edit-product" data-id="${escaparHTML(product.id)}">Editar</button>
+                        <button class="acao-textual ${product.active ? "acao-textual-perigo" : ""}" type="button" data-action="toggle-product" data-id="${escaparHTML(product.id)}" data-active="${product.active ? "true" : "false"}">${actionLabel}</button>
                     </td>
                 </tr>
             `;
         }).join("");
 
         list.innerHTML = `
-            <div class="products-table-wrap">
-                <table class="products-table">
+            <div class="area-tabela-produtos">
+                <table class="tabela-produtos">
                     <thead>
-                        <tr><th>Produto</th><th>Categoria</th><th>Variações</th><th>Status</th><th><span class="visually-hidden">Ações</span></th></tr>
+                        <tr><th>Produto</th><th>Categoria</th><th>Variações</th><th>Status</th><th><span class="visualmente-oculto">Ações</span></th></tr>
                     </thead>
                     <tbody>${rows}</tbody>
                 </table>
             </div>
-            <p class="products-count">${products.length} ${products.length === 1 ? "produto encontrado" : "produtos encontrados"}</p>
+            <p class="contagem-produtos">${products.length} ${products.length === 1 ? "produto encontrado" : "produtos encontrados"}</p>
         `;
     }
 
-    async function refreshProducts() {
+    async function atualizarProdutos() {
         const search = root.querySelector("#product-search").value;
-        const status = root.querySelector("#product-status").value;
+        const status = root.querySelector("#status-produto").value;
 
         try {
-            products = await window.ProductService.listProducts({ search, status });
-            renderProductsList();
+            products = await window.ServicoProdutos.listarProdutos({ search, status });
+            exibirListaProdutos();
             return true;
         } catch (error) {
-            root.querySelector("#products-list").innerHTML = `
-                <div class="storage-error" role="alert">
+            root.querySelector("#lista-produtos").innerHTML = `
+                <div class="erro-armazenamento" role="alert">
                     <strong>Não foi possível carregar os produtos.</strong>
-                    <span>${escapeHTML(error.message || "Erro desconhecido no armazenamento local.")}</span>
+                    <span>${escaparHTML(error.message || "Erro desconhecido no armazenamento local.")}</span>
                 </div>
             `;
             return false;
         }
     }
 
-    function showForm(product) {
+    function exibirFormulario(product) {
         const formContainer = root.querySelector("#product-form-container");
-        formContainer.innerHTML = renderForm(product);
+        formContainer.innerHTML = renderizarFormulario(product);
         formContainer.scrollIntoView({ behavior: "smooth", block: "start" });
         formContainer.querySelector('[name="productName"]').focus();
     }
 
-    function closeForm() {
+    function fecharFormulario() {
         root.querySelector("#product-form-container").innerHTML = "";
         if (previewObjectUrl) {
             URL.revokeObjectURL(previewObjectUrl);
@@ -296,8 +299,8 @@ window.ProductsUI = (() => {
         }
     }
 
-    function updateVariationRemoveButtons() {
-        const variationCards = root.querySelectorAll(".variation-card");
+    function atualizarBotoesRemoverVariacao() {
+        const variationCards = root.querySelectorAll(".cartao-variacao");
         variationCards.forEach((card, index) => {
             const number = index + 1;
             card.querySelector("legend").textContent = `Variação ${number}`;
@@ -307,14 +310,15 @@ window.ProductsUI = (() => {
         });
     }
 
-    function showListMessage(message, type) {
-        const container = root.querySelector("#products-feedback");
+    function exibirMensagemLista(message, type) {
+        const container = root.querySelector("#retorno-produtos");
         container.textContent = message;
-        container.className = message ? `products-feedback products-feedback-${type}` : "products-feedback";
+        const tipoRetorno = type === "error" ? "erro" : "sucesso";
+        container.className = message ? `retorno-produtos retorno-produtos-${tipoRetorno}` : "retorno-produtos";
     }
 
-    function readForm(form) {
-        const variations = Array.from(form.querySelectorAll(".variation-card")).map((card) => ({
+    function lerFormulario(form) {
+        const variations = Array.from(form.querySelectorAll(".cartao-variacao")).map((card) => ({
             id: card.querySelector('[name="variationId"]').value || undefined,
             name: card.querySelector('[name="variationName"]').value,
             cost: card.querySelector('[name="variationCost"]').value,
@@ -343,28 +347,28 @@ window.ProductsUI = (() => {
         };
     }
 
-    async function handleSubmit(event) {
+    async function enviarFormulario(event) {
         event.preventDefault();
         const form = event.target;
-        if (form.querySelectorAll(".variation-card").length === 0) {
-            setFormMessage("Adicione e preencha pelo menos uma variação antes de salvar o produto.", "error");
+        if (form.querySelectorAll(".cartao-variacao").length === 0) {
+            definirMensagemFormulario("Adicione e preencha pelo menos uma variação antes de salvar o produto.", "error");
             return;
         }
 
         if (!form.reportValidity()) {
             const invalidField = Array.from(form.querySelectorAll("input, select, textarea"))
                 .find((field) => !field.checkValidity());
-            const variationCard = invalidField && invalidField.closest(".variation-card");
+            const variationCard = invalidField && invalidField.closest(".cartao-variacao");
             const label = invalidField && fieldLabels[invalidField.name]
                 ? fieldLabels[invalidField.name]
                 : "os campos obrigatórios";
             const variationNumber = variationCard
-                ? Array.from(form.querySelectorAll(".variation-card")).indexOf(variationCard) + 1
+                ? Array.from(form.querySelectorAll(".cartao-variacao")).indexOf(variationCard) + 1
                 : 0;
             const message = variationNumber
                 ? `Complete a variação ${variationNumber} antes de salvar. Confira o campo "${label}" e os demais campos marcados com *.`
                 : `Confira o campo "${label}" e preencha um valor válido.`;
-            setFormMessage(message, "error");
+            definirMensagemFormulario(message, "error");
             if (invalidField) {
                 invalidField.focus();
             }
@@ -375,32 +379,32 @@ window.ProductsUI = (() => {
         const originalButtonText = submitButton.textContent;
         submitButton.disabled = true;
         submitButton.textContent = "Salvando...";
-        setFormMessage("", "");
+        definirMensagemFormulario("", "");
 
         try {
-            const savedProduct = await window.ProductService.saveProduct(readForm(form));
+            const savedProduct = await window.ServicoProdutos.salvarProduto(lerFormulario(form));
 
             root.querySelector("#product-search").value = "";
-            root.querySelector("#product-status").value = savedProduct.active ? "active" : "inactive";
-            const listUpdated = await refreshProducts();
+            root.querySelector("#status-produto").value = savedProduct.active ? "active" : "inactive";
+            const listUpdated = await atualizarProdutos();
 
             if (!listUpdated || !products.some((product) => product.id === savedProduct.id)) {
                 form.querySelector('[name="productId"]').value = savedProduct.id;
-                form.querySelectorAll(".variation-card").forEach((card, index) => {
+                form.querySelectorAll(".cartao-variacao").forEach((card, index) => {
                     card.querySelector('[name="variationId"]').value = savedProduct.variations[index].id;
                 });
                 root.querySelector("#product-form-title").textContent = "Editar produto";
-                root.querySelector(".product-form-heading .eyebrow").textContent = "EDIÇÃO";
+                root.querySelector(".cabecalho-formulario-produto .rotulo-superior").textContent = "EDIÇÃO";
                 submitButton.textContent = "Salvar alterações";
-                setFormMessage("O produto foi salvo, mas não apareceu na lista. Seus dados continuam no formulário; tente atualizar a lista.", "error");
+                definirMensagemFormulario("O produto foi salvo, mas não apareceu na lista. Seus dados continuam no formulário; tente atualizar a lista.", "error");
                 return;
             }
 
-            closeForm();
-            showListMessage(`Produto "${savedProduct.name}" salvo com sucesso.`, "success");
-            root.querySelector("#products-list").scrollIntoView({ behavior: "smooth", block: "nearest" });
+            fecharFormulario();
+            exibirMensagemLista(`Produto "${savedProduct.name}" salvo com sucesso.`, "success");
+            root.querySelector("#lista-produtos").scrollIntoView({ behavior: "smooth", block: "nearest" });
         } catch (error) {
-            setFormMessage(error.message || "Não foi possível salvar o produto.", "error");
+            definirMensagemFormulario(error.message || "Não foi possível salvar o produto.", "error");
         } finally {
             if (form.isConnected) {
                 submitButton.disabled = false;
@@ -411,7 +415,7 @@ window.ProductsUI = (() => {
         }
     }
 
-    async function handleImport(event) {
+    async function importarArquivo(event) {
         const input = event.target;
         const importRoot = root;
         const file = input.files[0];
@@ -420,7 +424,7 @@ window.ProductsUI = (() => {
         }
 
         if (!file.name.toLocaleLowerCase("pt-BR").endsWith(".json")) {
-            showListMessage("Selecione um arquivo com extensão .json.", "error");
+            exibirMensagemLista("Selecione um arquivo com extensão .json.", "error");
             input.value = "";
             return;
         }
@@ -428,25 +432,25 @@ window.ProductsUI = (() => {
         const importButton = root.querySelector('[data-action="import-products"]');
         importButton.disabled = true;
         importButton.textContent = "Importando...";
-        showListMessage("", "");
+        exibirMensagemLista("", "");
 
         try {
-            const importedProducts = await window.ProductService.importProducts(await file.text());
+            const importedProducts = await window.ServicoProdutos.importarProdutos(await file.text());
             if (!importRoot.isConnected) {
                 return;
             }
             root.querySelector("#product-search").value = "";
-            root.querySelector("#product-status").value = "active";
-            const listUpdated = await refreshProducts();
+            root.querySelector("#status-produto").value = "active";
+            const listUpdated = await atualizarProdutos();
             const message = `${importedProducts.length} ${importedProducts.length === 1 ? "produto importado" : "produtos importados"} com sucesso.`;
-            showListMessage(
+            exibirMensagemLista(
                 listUpdated
                     ? `${message}${importedProducts.some((product) => product.variations.some((variation) => variation.stock > 0)) ? " Os saldos iniciais também foram registrados no histórico do estoque." : ""}`
                     : `${message} Atualize a lista para visualizar os produtos.`,
                 listUpdated ? "success" : "error"
             );
         } catch (error) {
-            showListMessage(error.message || "Não foi possível importar o arquivo.", "error");
+            exibirMensagemLista(error.message || "Não foi possível importar o arquivo.", "error");
         } finally {
             importButton.disabled = false;
             importButton.textContent = "Importar JSON";
@@ -454,7 +458,7 @@ window.ProductsUI = (() => {
         }
     }
 
-    async function handleAction(event) {
+    async function executarAcao(event) {
         const button = event.target.closest("[data-action]");
         if (!button || !root.contains(button)) {
             return;
@@ -466,71 +470,71 @@ window.ProductsUI = (() => {
             if (button.dataset.action === "import-products") {
                 root.querySelector("#product-import-input").click();
             } else if (button.dataset.action === "create-product") {
-                showListMessage("", "");
-                showForm(null);
+                exibirMensagemLista("", "");
+                exibirFormulario(null);
             } else if (button.dataset.action === "close-form") {
-                closeForm();
+                fecharFormulario();
             } else if (button.dataset.action === "add-variation") {
-                const variationList = root.querySelector("#variation-list");
+                const variationList = root.querySelector("#lista-variacoes");
                 variationList.insertAdjacentHTML(
                     "beforeend",
-                    renderVariation({}, variationList.querySelectorAll(".variation-card").length + 1)
+                    renderizarVariacao({}, variationList.querySelectorAll(".cartao-variacao").length + 1)
                 );
-                updateVariationRemoveButtons();
+                atualizarBotoesRemoverVariacao();
                 variationList.lastElementChild.querySelector('[name="variationName"]').focus();
             } else if (button.dataset.action === "remove-variation") {
-                const variationList = root.querySelector("#variation-list");
-                if (variationList.querySelectorAll(".variation-card").length <= 1) {
-                    setFormMessage("O produto precisa ter pelo menos uma variação.", "error");
+                const variationList = root.querySelector("#lista-variacoes");
+                if (variationList.querySelectorAll(".cartao-variacao").length <= 1) {
+                    definirMensagemFormulario("O produto precisa ter pelo menos uma variação.", "error");
                     return;
                 }
-                button.closest(".variation-card").remove();
-                updateVariationRemoveButtons();
+                button.closest(".cartao-variacao").remove();
+                atualizarBotoesRemoverVariacao();
             } else if (button.dataset.action === "edit-product") {
-                const product = await window.ProductService.getProduct(productId);
+                const product = await window.ServicoProdutos.obterProduto(productId);
                 if (!product) {
                     throw new Error("O produto não foi encontrado. Atualize a lista e tente novamente.");
                 }
-                showListMessage("", "");
-                showForm(product);
+                exibirMensagemLista("", "");
+                exibirFormulario(product);
             } else if (button.dataset.action === "toggle-product") {
                 const willActivate = button.dataset.active !== "true";
                 const confirmation = willActivate
-                    ? `Ativar "${button.closest("tr").querySelector(".product-table-name strong").textContent}"?`
-                    : `Desativar "${button.closest("tr").querySelector(".product-table-name strong").textContent}"?`;
+                    ? `Ativar "${button.closest("tr").querySelector(".nome-produto-tabela strong").textContent}"?`
+                    : `Desativar "${button.closest("tr").querySelector(".nome-produto-tabela strong").textContent}"?`;
 
                 if (!window.confirm(confirmation)) {
                     return;
                 }
 
-                await window.ProductService.setActive(productId, willActivate);
-                showListMessage(willActivate ? "Produto ativado." : "Produto desativado.", "success");
-                await refreshProducts();
+                await window.ServicoProdutos.definirAtivo(productId, willActivate);
+                exibirMensagemLista(willActivate ? "Produto ativado." : "Produto desativado.", "success");
+                await atualizarProdutos();
             }
         } catch (error) {
-            showListMessage(error.message || "A operação não pôde ser concluída.", "error");
+            exibirMensagemLista(error.message || "A operação não pôde ser concluída.", "error");
         }
     }
 
-    function bindEvents() {
-        root.addEventListener("click", handleAction);
+    function vincularEventos() {
+        root.addEventListener("click", executarAcao);
         root.addEventListener("submit", (event) => {
             if (event.target.id === "product-form") {
-                handleSubmit(event);
+                enviarFormulario(event);
             }
         });
         root.addEventListener("input", (event) => {
             if (event.target.id === "product-search") {
-                refreshProducts();
+                atualizarProdutos();
             }
         });
         root.addEventListener("change", (event) => {
-            if (event.target.id === "product-status") {
-                refreshProducts();
+            if (event.target.id === "status-produto") {
+                atualizarProdutos();
             }
 
             if (event.target.id === "product-import-input") {
-                handleImport(event);
+                importarArquivo(event);
             }
 
             if (event.target.name === "productImage") {
@@ -540,7 +544,7 @@ window.ProductsUI = (() => {
                 }
                 if (!file.type.startsWith("image/")) {
                     event.target.value = "";
-                    setFormMessage("Selecione um arquivo de imagem válido.", "error");
+                    definirMensagemFormulario("Selecione um arquivo de imagem válido.", "error");
                     return;
                 }
 
@@ -548,41 +552,41 @@ window.ProductsUI = (() => {
                     URL.revokeObjectURL(previewObjectUrl);
                 }
                 previewObjectUrl = URL.createObjectURL(file);
-                root.querySelector("#image-preview").innerHTML = `<img src="${previewObjectUrl}" alt="Prévia da imagem selecionada">`;
+                root.querySelector("#previa-imagem").innerHTML = `<img src="${previewObjectUrl}" alt="Prévia da imagem selecionada">`;
             }
         });
     }
 
-    async function mount(container) {
-        unmount();
+    async function montar(container) {
+        desmontar();
         root = container;
         root.innerHTML = `
-            <section class="page-heading">
+            <section class="cabecalho-pagina">
                 <div>
-                    <p class="eyebrow">CATÁLOGO</p>
+                    <p class="rotulo-superior">CATÁLOGO</p>
                     <h1>Produtos</h1>
-                    <p class="page-description">Cadastre produtos e organize suas variações.</p>
+                    <p class="descricao-pagina">Cadastre produtos e organize suas variações.</p>
                 </div>
             </section>
-            <div class="products-toolbar">
-                <label class="products-search">
-                    <span class="visually-hidden">Pesquisar produtos</span>
+            <div class="barra-ferramentas-produtos">
+                <label class="busca-produtos">
+                    <span class="visualmente-oculto">Pesquisar produtos</span>
                     <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.5 4.5"/></svg>
                     <input id="product-search" type="search" placeholder="Pesquisar por nome, categoria ou código">
                 </label>
-                <label class="products-filter">
-                    <span class="visually-hidden">Filtrar por status</span>
-                    <select id="product-status">
+                <label class="filtro-produtos">
+                    <span class="visualmente-oculto">Filtrar por status</span>
+                    <select id="status-produto">
                         <option value="active">Produtos ativos</option>
                         <option value="inactive">Produtos inativos</option>
                         <option value="all">Todos os produtos</option>
                     </select>
                 </label>
                 <input id="product-import-input" type="file" accept=".json,application/json" hidden>
-                <button class="secondary-button" type="button" data-action="import-products">Importar JSON</button>
-                <button class="primary-button" type="button" data-action="create-product">+ Novo produto</button>
+                <button class="botao-secundario" type="button" data-action="import-products">Importar JSON</button>
+                <button class="botao-principal" type="button" data-action="create-product">+ Novo produto</button>
             </div>
-            <details class="product-import-help">
+            <details class="ajuda-importacao-produtos">
                 <summary>Formato do arquivo JSON</summary>
                 <p>Use uma lista de produtos (ou um objeto com a lista na propriedade <code>products</code>). Os campos de cada produto são <code>name</code>, <code>category</code>, <code>code</code>, <code>description</code> (opcional) e <code>variations</code>.</p>
                 <pre><code>[
@@ -605,18 +609,18 @@ window.ProductsUI = (() => {
 ]</code></pre>
                 <p>O código precisa ser único. Não inclua IDs: o sistema os gera. A unidade deve ser <code>un</code>, <code>kg</code>, <code>g</code>, <code>l</code>, <code>ml</code>, <code>pacote</code>, <code>caixa</code>, <code>par</code> ou <code>m</code>. As imagens podem ser adicionadas depois, editando o produto. A importação é completa ou não importa nenhum produto se houver erro.</p>
             </details>
-            <div id="products-feedback" class="products-feedback" role="status"></div>
+            <div id="retorno-produtos" class="retorno-produtos" role="status"></div>
             <div id="product-form-container"></div>
-            <section id="products-list" class="products-list" aria-label="Lista de produtos" aria-live="polite"></section>
-            <footer class="page-footer">Os produtos desativados permanecem salvos no histórico da loja.</footer>
+            <section id="lista-produtos" class="lista-produtos" aria-label="Lista de produtos" aria-live="polite"></section>
+            <footer class="rodape-pagina">Os produtos desativados permanecem salvos no histórico da loja.</footer>
         `;
 
-        bindEvents();
-        await refreshProducts();
+        vincularEventos();
+        await atualizarProdutos();
     }
 
-    function unmount() {
-        revokeListImages();
+    function desmontar() {
+        liberarImagensDaLista();
         if (previewObjectUrl) {
             URL.revokeObjectURL(previewObjectUrl);
             previewObjectUrl = undefined;
@@ -624,5 +628,6 @@ window.ProductsUI = (() => {
         root = undefined;
     }
 
-    return { mount, unmount };
+    return { montar, desmontar };
 })();
+

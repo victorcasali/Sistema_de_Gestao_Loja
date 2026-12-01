@@ -1,8 +1,8 @@
-window.SalesService = (() => {
-    const paymentMethods = new Set(["cash", "pix", "debit", "credit", "transfer", "other"]);
-    const channels = new Set(["physical", "whatsapp", "instagram"]);
+window.ServicoVendas = (() => {
+    const formasPagamento = new Set(["cash", "pix", "debit", "credit", "transfer", "other"]);
+    const canaisVenda = new Set(["physical", "whatsapp", "instagram"]);
 
-    function numberValue(value, label, allowZero) {
+    function valorNumerico(value, label, allowZero) {
         if (value === null || value === undefined || String(value).trim() === "") {
             throw new Error(`Informe ${label}.`);
         }
@@ -14,7 +14,7 @@ window.SalesService = (() => {
         return number;
     }
 
-    function toCents(value, label) {
+    function paraCentavos(value, label) {
         const cents = Math.round(value * 100);
         if (!Number.isSafeInteger(cents)) {
             throw new Error(`${label} ultrapassa o limite permitido.`);
@@ -22,8 +22,8 @@ window.SalesService = (() => {
         return cents;
     }
 
-    async function getCatalog() {
-        const products = await window.StoreDB.getProducts();
+    async function obterCatalogo() {
+        const products = await window.BancoDados.listarProdutos();
         return products
             .filter((product) => product.active !== false)
             .map((product) => ({
@@ -34,23 +34,23 @@ window.SalesService = (() => {
             .sort((first, second) => first.name.localeCompare(second.name, "pt-BR"));
     }
 
-    async function createSale(input) {
-        if (!paymentMethods.has(input.paymentMethod)) {
+    async function criarVenda(input) {
+        if (!formasPagamento.has(input.paymentMethod)) {
             throw new Error("Selecione uma forma de pagamento válida.");
         }
-        if (!channels.has(input.channel)) {
+        if (!canaisVenda.has(input.channel)) {
             throw new Error("Selecione um canal de venda válido.");
         }
         if (!Array.isArray(input.items) || input.items.length === 0) {
             throw new Error("Adicione pelo menos um item à venda.");
         }
 
-        const discountPercent = numberValue(input.discountPercent, "o percentual de desconto", true);
+        const discountPercent = valorNumerico(input.discountPercent, "o percentual de desconto", true);
         if (discountPercent > 100) {
             throw new Error("O desconto não pode ser maior que 100%.");
         }
 
-        const products = await window.StoreDB.getProducts();
+        const products = await window.BancoDados.listarProdutos();
         const productsById = new Map(products.map((product) => [product.id, product]));
         const variationsById = new Map();
         products.forEach((product) => {
@@ -70,9 +70,9 @@ window.SalesService = (() => {
                 throw new Error("Selecione um produto e uma variação ativos para cada item.");
             }
 
-            const quantity = numberValue(item.quantity, "a quantidade", false);
-            const unitPrice = numberValue(item.unitPrice, "o preço unitário", true);
-            const lineTotalCents = toCents(quantity * unitPrice, "O subtotal do item");
+            const quantity = valorNumerico(item.quantity, "a quantidade", false);
+            const unitPrice = valorNumerico(item.unitPrice, "o preço unitário", true);
+            const lineTotalCents = paraCentavos(quantity * unitPrice, "O subtotal do item");
             subtotalCents += lineTotalCents;
             if (!Number.isSafeInteger(subtotalCents)) {
                 throw new Error("O subtotal da venda ultrapassa o limite permitido.");
@@ -101,7 +101,7 @@ window.SalesService = (() => {
 
         const discountCents = Math.round(subtotalCents * discountPercent / 100);
         const sale = {
-            id: window.StoreDB.createId(),
+            id: window.BancoDados.gerarId(),
             date: new Date().toISOString(),
             customer: String(input.customer || "").trim(),
             paymentMethod: input.paymentMethod,
@@ -113,14 +113,14 @@ window.SalesService = (() => {
             status: "completed"
         };
 
-        return window.StoreDB.saveSaleWithStock(sale, items);
+        return window.BancoDados.salvarVendaComEstoque(sale, items);
     }
 
-    async function listSales() {
+    async function listarVendas() {
         const [sales, saleItems, products] = await Promise.all([
-            window.StoreDB.getAll("sales"),
-            window.StoreDB.getAll("saleItems"),
-            window.StoreDB.getProducts()
+            window.BancoDados.listarTodos("sales"),
+            window.BancoDados.listarTodos("saleItems"),
+            window.BancoDados.listarProdutos()
         ]);
         const productsById = new Map(products.map((product) => [product.id, product]));
         const itemsBySale = new Map();
@@ -146,8 +146,9 @@ window.SalesService = (() => {
     }
 
     return {
-        getCatalog,
-        createSale,
-        listSales
+        obterCatalogo,
+        criarVenda,
+        listarVendas
     };
 })();
+
