@@ -274,5 +274,5 @@ Envie uma mensagem para `contato.victorconti@gmail.com` pelo seu aplicativo de e
 
 ---
 
-© 2026 TerraSol Tec. Todos os direitos reservados.  
+© 2026 Tellus Sistema. Todos os direitos reservados.  
 Desenvolvido por Victor Casali.
