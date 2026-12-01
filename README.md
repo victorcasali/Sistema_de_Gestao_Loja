@@ -127,7 +127,7 @@ Uma venda pode conter vários produtos e variações. O formulário permite conf
 Para registrar:
 
 1. Selecione Indiara, Pamela ou NegoDom como vendedor.
-2. Escolha forma de pagamento e canal.
+2. Escolha a forma de pagamento. O canal é opcional; se quiser, informe Loja física, WhatsApp, Instagram ou Barracão.
 3. Adicione os produtos, variações e quantidades.
 4. Confira subtotal, desconto e total.
 5. Confirme e aguarde a mensagem de conclusão.
@@ -174,7 +174,7 @@ Os relatórios consideram apenas vendas concluídas; vendas canceladas continuam
 
 A média de vendas por dia divide a quantidade de vendas pelos dias corridos do período selecionado, contando também dias sem venda. O faturamento médio diário usa o mesmo número de dias. “Produtos menos vendidos” considera produtos ativos com variações ativas; produtos sem venda dentro do período aparecem com zero unidade. A forma de pagamento mais usada é a que aparece no maior número de vendas; em caso de empate, o faturamento ajuda a ordenar.
 
-O botão de CSV exporta as vendas do período para abrir em um programa de planilhas. O arquivo inclui cliente, vendedor, canal, pagamento, subtotal, desconto e total.
+O botão de CSV exporta as vendas do período para abrir em um programa de planilhas. O arquivo inclui cliente, vendedor, canal (ou “Não informado”), pagamento, subtotal, desconto e total.
 
 ## 10. Cópias de segurança
 

@@ -1,6 +1,6 @@
 window.ServicoVendas = (() => {
     const formasPagamento = new Set(["cash", "pix", "debit", "credit", "transfer", "other"]);
-    const canaisVenda = new Set(["physical", "whatsapp", "instagram"]);
+    const canaisVenda = new Set(["physical", "whatsapp", "instagram", "barracao"]);
     const funcionarios = new Set(["Indiara", "Pamela", "NegoDom"]);
 
     function valorNumerico(value, label, allowZero) {
@@ -42,7 +42,8 @@ window.ServicoVendas = (() => {
         if (!formasPagamento.has(input.paymentMethod)) {
             throw new Error("Selecione uma forma de pagamento válida.");
         }
-        if (!canaisVenda.has(input.channel)) {
+        const channel = String(input.channel || "").trim();
+        if (channel && !canaisVenda.has(channel)) {
             throw new Error("Selecione um canal de venda válido.");
         }
         if (!Array.isArray(input.items) || input.items.length === 0) {
@@ -110,7 +111,7 @@ window.ServicoVendas = (() => {
             customer: String(input.customer || "").trim(),
             employee: input.employee,
             paymentMethod: input.paymentMethod,
-            channel: input.channel,
+            channel,
             subtotal: subtotalCents / 100,
             discountPercent,
             discountAmount: discountCents / 100,

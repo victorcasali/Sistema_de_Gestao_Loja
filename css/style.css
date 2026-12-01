@@ -308,6 +308,11 @@ a:focus-visible {
     background: rgba(86, 100, 42, 0.08);
 }
 
+:root[data-tema="padrao"] .marca {
+    border-color: rgba(86, 100, 42, 0.2);
+    background: rgba(86, 100, 42, 0.12);
+}
+
 .lado-direito-barra-superior {
     display: flex;
     align-items: center;
@@ -548,7 +553,8 @@ a:focus-visible {
 .rotulo-indicador {
     overflow: hidden;
     color: var(--muted);
-    font-size: 10px;
+    font-size: 12px;
+    font-weight: 600;
     text-overflow: ellipsis;
     white-space: nowrap;
 }
@@ -589,7 +595,7 @@ a:focus-visible {
     display: block;
     margin-top: 13px;
     color: #303229;
-    font-size: 21px;
+    font-size: 22px;
     font-weight: 650;
     letter-spacing: -0.6px;
 }
@@ -599,7 +605,7 @@ a:focus-visible {
     overflow: hidden;
     margin-top: 5px;
     color: var(--muted);
-    font-size: 10px;
+    font-size: 11px;
     text-overflow: ellipsis;
     white-space: nowrap;
 }
@@ -626,7 +632,7 @@ a:focus-visible {
 .cabecalho-painel h2 {
     margin: 0;
     color: #393b33;
-    font-size: 13px;
+    font-size: 14px;
     font-weight: 650;
 }
 
@@ -1389,18 +1395,18 @@ a:focus-visible {
 
 .cartao-resumo-relatorio span {
     color: #66685f;
-    font-size: 11px;
+    font-size: 12px;
 }
 
 .cartao-resumo-relatorio strong {
     color: #34362e;
-    font-size: 19px;
+    font-size: 20px;
     overflow-wrap: anywhere;
 }
 
 .cartao-resumo-relatorio small {
     color: var(--muted);
-    font-size: 10px;
+    font-size: 11px;
     line-height: 1.4;
 }
 
@@ -1576,7 +1582,7 @@ a:focus-visible {
     }
 
     .cartao-resumo-relatorio strong {
-        font-size: 16px;
+        font-size: 17px;
     }
 
     .formulario-periodo-relatorios {
@@ -3177,7 +3183,7 @@ a:focus-visible {
 
 .cartao-financeiro .rotulo-indicador-financeiro {
     color: #55574f;
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 650;
     line-height: 1.4;
 }
@@ -3185,13 +3191,13 @@ a:focus-visible {
 .cartao-financeiro strong {
     overflow-wrap: anywhere;
     color: #292b24;
-    font-size: 21px;
+    font-size: 22px;
     font-weight: 700;
 }
 
 .cartao-financeiro small {
     color: #62645b;
-    font-size: 10px;
+    font-size: 11px;
     line-height: 1.5;
 }
 
@@ -3647,13 +3653,15 @@ a:focus-visible {
 :root[data-tema="escuro"] {
     color-scheme: dark;
     --olive: #a7bd76;
-    --gold: #e5bf68;
+    --gold: #C9A227;
     --clay: #d79676;
+    --brown: #8B5A2B;
+    --brown-deep: #3B2A1A;
     --olive-soft: #2c3826;
     --olive-ring: #39462f;
     --olive-wash: #27372a;
-    --gold-soft: #39311f;
-    --clay-soft: #3a2a25;
+    --gold-soft: #3B2A1A;
+    --clay-soft: #3B2A1A;
     --error-soft: #3d2525;
     --error-ink: #ffb8aa;
     --ink: #f1eee7;
@@ -3748,8 +3756,14 @@ a:focus-visible {
 
 :root[data-tema="escuro"] .botao-secundario:hover {
     border-color: var(--gold);
-    background: #343b30;
+    background: var(--brown-deep);
     color: var(--ink);
+}
+
+:root[data-tema="escuro"] .botao-secundario {
+    border-color: var(--brown);
+    background: var(--brown);
+    color: #fff;
 }
 
 :root[data-tema="escuro"] .botao-perigo {
@@ -3837,6 +3851,8 @@ a:focus-visible {
     .tipo-movimentacao-perda,
     .selo-venda-concluida,
     .valor-despesa,
+    .rotulo-indicador-financeiro,
+    .cartao-resumo-relatorio span,
     .menu-temas button[aria-pressed="true"]
 ) {
     color: var(--olive) !important;
@@ -4035,4 +4051,59 @@ a:focus-visible {
 
 :root[data-tema="escuro"] .ilustracao-estoque {
     color: var(--olive);
+}
+
+:root[data-tema="escuro"] .cartao-indicador:nth-child(4n + 1) {
+    border-top-color: var(--olive);
+}
+
+:root[data-tema="escuro"] .cartao-indicador:nth-child(4n + 2),
+:root[data-tema="escuro"] .cartao-resumo-relatorio:nth-child(1),
+:root[data-tema="escuro"] .cartao-resumo-relatorio:nth-child(5) {
+    border-top-color: var(--gold);
+}
+
+:root[data-tema="escuro"] .cartao-indicador:nth-child(4n + 3),
+:root[data-tema="escuro"] .cartao-resumo-relatorio:nth-child(3),
+:root[data-tema="escuro"] .cartao-resumo-relatorio:nth-child(6) {
+    border-top-color: var(--clay);
+}
+
+:root[data-tema="escuro"] .cartao-indicador:nth-child(4n),
+:root[data-tema="escuro"] .cartao-resumo-relatorio:nth-child(4) {
+    border-top-color: var(--sand);
+}
+
+:root[data-tema="escuro"] .cartao-resumo-relatorio:nth-child(2) {
+    border-top-color: var(--olive);
+}
+
+:root[data-tema="escuro"] .cartao-faturamento,
+:root[data-tema="escuro"] .cartao-resultado {
+    border-top-color: var(--olive);
+    background: var(--olive-wash);
+}
+
+:root[data-tema="escuro"] .cartao-custo,
+:root[data-tema="escuro"] .cartao-despesas-totais {
+    border-top-color: var(--gold);
+    background: var(--gold-soft);
+}
+
+:root[data-tema="escuro"] .cartao-lucro {
+    border-top-color: var(--gold);
+    background: var(--surface-soft);
+}
+
+:root[data-tema="escuro"] .cartao-despesas {
+    border-top-color: var(--clay);
+    background: var(--clay-soft);
+}
+
+.cartao-financeiro {
+    background: var(--surface);
+}
+
+:root[data-tema="escuro"] .cartao-financeiro {
+    background: var(--surface);
 }

@@ -197,7 +197,7 @@ function renderizarPagina(pageKey) {
 }
 
 function atualizarRodape() {
-    const textoRodape = `© ${new Date().getFullYear()} TerraSol Tec. Todos os direitos reservados. Desenvolvido por Victor Casali.`;
+    const textoRodape = `© ${new Date().getFullYear()} Tellus Sistema. Todos os direitos reservados. Desenvolvido por Victor Casali.`;
     document.querySelectorAll(".rodape-pagina").forEach((rodape) => {
         rodape.textContent = textoRodape;
     });

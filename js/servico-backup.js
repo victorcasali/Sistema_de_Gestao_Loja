@@ -3,7 +3,7 @@ window.ServicoBackup = (() => {
     const VERSAO_FORMATO = 1;
     const TIPOS_MOVIMENTACAO = new Set(["entry", "exit", "loss", "adjustment", "sale", "saleReturn"]);
     const FORMAS_PAGAMENTO = new Set(["cash", "pix", "debit", "credit", "transfer", "other"]);
-    const CANAIS_VENDA = new Set(["physical", "whatsapp", "instagram"]);
+    const CANAIS_VENDA = new Set(["physical", "whatsapp", "instagram", "barracao"]);
     const FUNCIONARIOS = new Set(["Indiara", "Pamela", "NegoDom"]);
     const STATUS_VENDA = new Set(["completed", "cancelled"]);
 
@@ -184,7 +184,11 @@ window.ServicoBackup = (() => {
             if (venda.employee !== undefined && !FUNCIONARIOS.has(venda.employee)) {
                 throw new Error("Uma venda do backup contém um vendedor desconhecido.");
             }
-            if (!FORMAS_PAGAMENTO.has(venda.paymentMethod) || !CANAIS_VENDA.has(venda.channel)) {
+            const canalInvalido = venda.channel !== undefined
+                && venda.channel !== null
+                && venda.channel !== ""
+                && !CANAIS_VENDA.has(venda.channel);
+            if (!FORMAS_PAGAMENTO.has(venda.paymentMethod) || canalInvalido) {
                 throw new Error("Uma venda do backup tem forma de pagamento ou canal inválido.");
             }
             ["subtotal", "discountAmount", "total"].forEach((campo) => {

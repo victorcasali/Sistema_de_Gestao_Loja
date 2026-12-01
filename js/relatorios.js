@@ -238,7 +238,7 @@ window.TelaRelatorios = (() => {
 
     function renderizarDespesas(despesas) {
         const linhas = despesas.map((despesa) => `
-            <tr><td>${escaparHTML(formatarData(despesa.data, false))}</td><td>${escaparHTML(despesa.descricao)}<small>${escaparHTML(despesa.categoria)}</small></td><td>${formatarMoeda(despesa.valor)}</td></tr>
+            <tr><td>${escaparHTML(formatarData(despesa.data, false))}</td><td>${escaparHTML(despesa.descricao)}<small>${escaparHTML(despesa.nomeCategoria || despesa.categoria)}</small></td><td>${formatarMoeda(despesa.valor)}</td></tr>
         `);
         raiz.querySelector("#relatorio-despesas-periodo").innerHTML = exibirTabela(
             ["Data", "Descrição e categoria", "Valor"],

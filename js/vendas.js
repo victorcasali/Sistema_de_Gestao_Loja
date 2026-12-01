@@ -11,7 +11,8 @@ window.TelaVendas = (() => {
     const rotulosCanaisVenda = {
         physical: "Loja física",
         whatsapp: "WhatsApp",
-        instagram: "Instagram"
+        instagram: "Instagram",
+        barracao: "Barracão"
     };
 
     let root;
@@ -94,12 +95,13 @@ window.TelaVendas = (() => {
                                 </select>
                             </label>
                             <label class="campo-formulario">
-                                <span>Canal da venda <b aria-hidden="true">*</b></span>
-                                <select name="channel" required>
-                                    <option value="">Selecione</option>
+                                <span>Canal da venda <small>(opcional)</small></span>
+                                <select name="channel">
+                                    <option value="">Sem canal</option>
                                     <option value="physical">Loja física</option>
                                     <option value="whatsapp">WhatsApp</option>
                                     <option value="instagram">Instagram</option>
+                                    <option value="barracao">Barracão</option>
                                 </select>
                             </label>
                         </div>

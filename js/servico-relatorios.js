@@ -2,7 +2,8 @@ window.ServicoRelatorios = (() => {
     const canaisVenda = {
         physical: "Loja física",
         whatsapp: "WhatsApp",
-        instagram: "Instagram"
+        instagram: "Instagram",
+        barracao: "Barracão"
     };
     const formasPagamento = {
         cash: "Dinheiro",
@@ -20,6 +21,10 @@ window.ServicoRelatorios = (() => {
         sale: "Venda",
         saleReturn: "Estorno de venda"
     };
+    const categoriasDespesa = new Map(window.ServicoFinanceiro.obterCategorias().map((categoria) => [
+        categoria.valor,
+        categoria.nome
+    ]));
     const vendedores = ["Indiara", "Pamela", "NegoDom"];
 
     function validarData(data, nomeCampo) {
@@ -153,6 +158,7 @@ window.ServicoRelatorios = (() => {
                 data: despesa.date,
                 descricao: despesa.description,
                 categoria: despesa.category,
+                nomeCategoria: categoriasDespesa.get(despesa.category) || "Outra categoria",
                 valor: Number(despesa.amount) || 0
             }));
 
@@ -193,7 +199,7 @@ window.ServicoRelatorios = (() => {
         return {
             vendas: vendasDoPeriodo.map((venda) => ({
                 ...venda,
-                nomeCanal: canaisVenda[venda.channel] || "Outro canal",
+                nomeCanal: canaisVenda[venda.channel] || "Não informado",
                 nomeFormaPagamento: formasPagamento[venda.paymentMethod] || "Outra forma",
                 itens: itensDoPeriodo
                     .filter((item) => item.saleId === venda.id)
