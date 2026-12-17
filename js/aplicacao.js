@@ -40,6 +40,12 @@ const paginas = {
         eyebrow: "PREFERÊNCIAS",
         description: "Ajuste as informações e preferências do sistema.",
         message: "As configurações serão desenvolvidas nas próximas etapas."
+    },
+    operacoes: {
+        title: "Operações",
+        eyebrow: "ATENDIMENTO E CONTROLE",
+        description: "Orçamentos, clientes, fiado, cashback, compras e caixa.",
+        message: "Centralize os registros operacionais da loja."
     }
 };
 
@@ -115,6 +121,9 @@ function renderizarPagina(pageKey) {
     if (document.querySelector("#configuracoes-root")) {
         window.TelaConfiguracoes.desmontar();
     }
+    if (document.querySelector("#operacoes-root")) {
+        window.TelaOperacoes.desmontar();
+    }
 
     navigationLinks.forEach((link) => {
         const isCurrentPage = link.dataset.page === pageKey;
@@ -171,6 +180,12 @@ function renderizarPagina(pageKey) {
     if (pageKey === "configuracoes") {
         pageContent.innerHTML = '<div id="configuracoes-root"></div>';
         window.TelaConfiguracoes.montar(document.querySelector("#configuracoes-root"));
+        atualizarRodape();
+        return;
+    }
+    if (pageKey === "operacoes") {
+        pageContent.innerHTML = '<div id="operacoes-root"></div>';
+        window.TelaOperacoes.montar(document.querySelector("#operacoes-root"));
         atualizarRodape();
         return;
     }

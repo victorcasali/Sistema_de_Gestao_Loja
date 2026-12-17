@@ -1,13 +1,20 @@
 window.BancoDados = (() => {
     const NOME_BANCO_DADOS = "raiz-loja";
-    const VERSAO_BANCO_DADOS = 1;
+    const VERSAO_BANCO_DADOS = 2;
     const NOMES_ARMAZENAMENTOS = [
         "products",
         "variations",
         "stockMovements",
         "sales",
         "saleItems",
-        "expenses"
+        "expenses",
+        "customers",
+        "quotes",
+        "fiados",
+        "cashbackLedger",
+        "purchases",
+        "cashSessions",
+        "cashMovements"
     ];
 
     let bancoDados;
@@ -101,6 +108,65 @@ window.BancoDados = (() => {
                         indexes: [
                             ["date", "date", { unique: false }],
                             ["category", "category", { unique: false }]
+                        ]
+                    },
+                    {
+                        name: "customers",
+                        options: { keyPath: "id" },
+                        indexes: [
+                            ["name", "name", { unique: false }],
+                            ["phone", "phone", { unique: false }]
+                        ]
+                    },
+                    {
+                        name: "quotes",
+                        options: { keyPath: "id" },
+                        indexes: [
+                            ["customerId", "customerId", { unique: false }],
+                            ["status", "status", { unique: false }],
+                            ["createdAt", "createdAt", { unique: false }]
+                        ]
+                    },
+                    {
+                        name: "fiados",
+                        options: { keyPath: "id" },
+                        indexes: [
+                            ["customerId", "customerId", { unique: false }],
+                            ["status", "status", { unique: false }],
+                            ["dueDate", "dueDate", { unique: false }]
+                        ]
+                    },
+                    {
+                        name: "cashbackLedger",
+                        options: { keyPath: "id" },
+                        indexes: [
+                            ["customerId", "customerId", { unique: false }],
+                            ["createdAt", "createdAt", { unique: false }]
+                        ]
+                    },
+                    {
+                        name: "purchases",
+                        options: { keyPath: "id" },
+                        indexes: [
+                            ["supplier", "supplier", { unique: false }],
+                            ["createdAt", "createdAt", { unique: false }]
+                        ]
+                    },
+                    {
+                        name: "cashSessions",
+                        options: { keyPath: "id" },
+                        indexes: [
+                            ["openedAt", "openedAt", { unique: false }],
+                            ["closedAt", "closedAt", { unique: false }]
+                        ]
+                    },
+                    {
+                        name: "cashMovements",
+                        options: { keyPath: "id" },
+                        indexes: [
+                            ["sessionId", "sessionId", { unique: false }],
+                            ["createdAt", "createdAt", { unique: false }],
+                            ["direction", "direction", { unique: false }]
                         ]
                     }
                 ];
@@ -978,6 +1044,31 @@ window.BancoDados = (() => {
         }));
     }
 
+    function salvarRegistro(nomeArmazenamento, registro) {
+        if (!NOMES_ARMAZENAMENTOS.includes(nomeArmazenamento)) {
+            return Promise.reject(new Error("Tipo de registro desconhecido."));
+        }
+        if (!registro || !registro.id) {
+            return Promise.reject(new Error("O registro precisa possuir um identificador."));
+        }
+        return executarTransacao([nomeArmazenamento], "readwrite", (transaction, setResult, abort, captureError) => {
+            const request = transaction.objectStore(nomeArmazenamento).put(registro);
+            request.onsuccess = () => setResult(registro);
+            request.onerror = () => captureError(request.error);
+        });
+    }
+
+    function excluirRegistro(nomeArmazenamento, id) {
+        if (!NOMES_ARMAZENAMENTOS.includes(nomeArmazenamento)) {
+            return Promise.reject(new Error("Tipo de registro desconhecido."));
+        }
+        return executarTransacao([nomeArmazenamento], "readwrite", (transaction, setResult, abort, captureError) => {
+            const request = transaction.objectStore(nomeArmazenamento).delete(id);
+            request.onsuccess = () => setResult(true);
+            request.onerror = () => captureError(request.error);
+        });
+    }
+
     return {
         abrirBanco,
         listarTodos,
@@ -995,6 +1086,8 @@ window.BancoDados = (() => {
         limparHistoricoMantendoEstoque,
         zerarSistema,
         obterEsquema,
+        salvarRegistro,
+        excluirRegistro,
         nomesArmazenamentos: NOMES_ARMAZENAMENTOS
     };
 })();

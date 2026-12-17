@@ -121,17 +121,17 @@ window.ServicoBackup = (() => {
         }
 
         const nomesArmazenamentos = window.BancoDados.nomesArmazenamentos;
-        const chavesRecebidas = Object.keys(backup.dados).sort();
-        const chavesEsperadas = [...nomesArmazenamentos].sort();
-        if (
-            chavesRecebidas.length !== chavesEsperadas.length
-            || chavesEsperadas.some((nome, indice) => chavesRecebidas[indice] !== nome)
-            || nomesArmazenamentos.some((nome) => !Array.isArray(backup.dados[nome]))
-        ) {
+        const nomesBase = ["products", "variations", "stockMovements", "sales", "saleItems", "expenses"];
+        if (nomesBase.some((nome) => !Array.isArray(backup.dados[nome]))) {
             throw new Error("O backup está incompleto ou contém listas de dados inesperadas.");
         }
 
         const dados = { ...backup.dados };
+        nomesArmazenamentos.forEach((nome) => {
+            if (!Array.isArray(dados[nome])) {
+                dados[nome] = [];
+            }
+        });
         dados.products = await Promise.all(dados.products.map(async (produto) => ({
             ...produto,
             image: await validarDataImagem(produto.image)
@@ -142,6 +142,9 @@ window.ServicoBackup = (() => {
         validarIdentificadores(dados.saleItems, "saleItems");
         validarIdentificadores(dados.stockMovements, "stockMovements");
         validarIdentificadores(dados.expenses, "expenses");
+        nomesArmazenamentos.filter((nome) => !nomesBase.includes(nome)).forEach((nome) => {
+            validarIdentificadores(dados[nome], nome);
+        });
 
         const codigosProdutos = new Set();
         dados.products.forEach((produto) => {
