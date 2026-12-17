@@ -126,7 +126,21 @@ window.ServicoRelatorios = (() => {
 
         const produtosMaisVendidos = new Map();
         const unidadesPorProduto = new Map();
+        const itensAvulsosMap = new Map();
         itensDoPeriodo.forEach((item) => {
+            if (item.isMisc) {
+                const nome = String(item.name || "Item avulso").trim();
+                const chave = nome.toLocaleLowerCase("pt-BR");
+                const avulso = itensAvulsosMap.get(chave) || {
+                    nome,
+                    quantidade: 0,
+                    totalItens: 0
+                };
+                avulso.quantidade += Number(item.quantity) || 0;
+                avulso.totalItens += Number(item.total) || 0;
+                itensAvulsosMap.set(chave, avulso);
+                return;
+            }
             const produto = produtosPorId.get(item.productId);
             const variacao = variacoesPorId.get(item.variationId);
             unidadesPorProduto.set(
@@ -230,6 +244,8 @@ window.ServicoRelatorios = (() => {
                     ...produto,
                     variacoes: Array.from(produto.variacoes || [])
                 }))
+                .sort((a, b) => b.quantidade - a.quantidade || a.nome.localeCompare(b.nome, "pt-BR")),
+            itensAvulsos: Array.from(itensAvulsosMap.values())
                 .sort((a, b) => b.quantidade - a.quantidade || a.nome.localeCompare(b.nome, "pt-BR")),
             despesas: despesasDoPeriodo,
             movimentacoes: movimentacoesDoPeriodo

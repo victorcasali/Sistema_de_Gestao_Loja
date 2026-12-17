@@ -260,7 +260,6 @@ window.TelaProdutos = (() => {
             const escapedName = escaparHTML(product.name);
             const stockTotal = activeVariations.reduce((total, variation) => total + Number(variation.stock || 0), 0);
             const stockClass = stockTotal > 0 ? "status-estoque-produto-completo" : "status-estoque-produto-vazio";
-            const stockText = stockTotal > 0 ? "Em estoque" : "Sem estoque";
 
             return `
                 <tr>
@@ -280,7 +279,7 @@ window.TelaProdutos = (() => {
                             tabindex="0"
                         >${variationCount} ${variationCount === 1 ? "variação" : "variações"}</span>
                     </td>
-                    <td><span class="status-estoque-produto ${stockClass}">${stockText} · ${formatarQuantidadeEstoque(stockTotal)}</span></td>
+                    <td><strong class="quantidade-estoque-produto ${stockClass}">${formatarQuantidadeEstoque(stockTotal)}</strong></td>
                     <td><span class="status-produto ${statusClass}">${statusText}</span></td>
                     <td class="acoes-produto">
                         <button class="acao-textual" type="button" data-action="edit-product" data-id="${escaparHTML(product.id)}">Editar</button>

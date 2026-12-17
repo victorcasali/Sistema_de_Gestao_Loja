@@ -7,7 +7,8 @@ window.TelaVendas = (() => {
         debit: "Cartão de débito",
         credit: "Cartão de crédito",
         transfer: "Transferência",
-        other: "Outro"
+        other: "Outro",
+        fiado: "Fiado"
     };
     const rotulosCanaisVenda = {
         physical: "Loja física",
@@ -106,7 +107,7 @@ window.TelaVendas = (() => {
                         <div class="grade-metadados-venda">
                             <label class="campo-formulario">
                                 <span>Cliente <small>(opcional)</small></span>
-                                <input name="customer" id="sale-customer-name" type="search" maxlength="120" placeholder="Digite o nome ou telefone" list="sale-customer-options" autocomplete="off">
+                                <input name="customer" id="sale-customer-name" type="search" maxlength="120" placeholder="Digite o nome do cliente" list="sale-customer-options" autocomplete="off">
                                 <datalist id="sale-customer-options"></datalist>
                                 <input name="customerId" id="sale-customer-id" type="hidden" value="">
                             </label>
@@ -1047,7 +1048,7 @@ window.TelaVendas = (() => {
             const datalist = root.querySelector("#sale-customer-options");
             if (datalist) {
                 datalist.innerHTML = customerCatalog
-                    .map((customer) => `<option value="${escaparHTML(customer.name)}">${escaparHTML(customer.phone || "")}</option>`)
+                    .map((customer) => `<option value="${escaparHTML(customer.name)}"></option>`)
                     .join("");
             }
             restaurarRascunho();

@@ -1239,6 +1239,17 @@ a:focus-visible {
     color: var(--error-ink);
 }
 
+.quantidade-estoque-produto {
+    display: inline-flex;
+    min-width: 44px;
+    align-items: center;
+    justify-content: center;
+    padding: 5px 8px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 750;
+}
+
 .acoes-produto {
     text-align: right;
     white-space: nowrap;
@@ -4182,6 +4193,7 @@ a:focus-visible {
 
 .linha-operacao .acoes-linha-operacao strong {
     min-width: 78px;
+    margin-right: 10px;
     text-align: right;
 }
 

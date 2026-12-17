@@ -212,8 +212,8 @@ window.TelaOperacoes = (() => {
                 <section class="painel-operacao">
                     <h2>Registrar compra</h2>
                     <form id="form-compra" class="formulario-operacao">
-                        <label class="campo-formulario"><span>Fornecedor</span><select name="supplierId">${dados.suppliers.map((fornecedor) => `<option value="${escapar(fornecedor.id)}">${escapar(fornecedor.name)}</option>`).join("")}<option value="">Fornecedor avulso</option></select></label>
-                        <label class="campo-formulario" id="campo-fornecedor-avulso" hidden><span>Nome do fornecedor avulso</span><input name="supplier" maxlength="120"></label>
+                        <label class="campo-formulario"><span>Fornecedor</span><select name="supplierId"><option value="">Selecione um fornecedor</option>${dados.suppliers.map((fornecedor) => `<option value="${escapar(fornecedor.id)}">${escapar(fornecedor.name)}</option>`).join("")}<option value="avulso">Fornecedor avulso</option></select></label>
+                        <label class="campo-formulario" id="campo-fornecedor-avulso" hidden><span>Nome do fornecedor avulso *</span><input name="supplier" maxlength="120" disabled></label>
                         <label class="campo-formulario"><span>Descrição do item *</span><input name="description" maxlength="160" required></label>
                         <label class="campo-formulario"><span>Quantidade *</span><input name="quantity" type="number" min="0.001" step="any" value="1" required></label>
                         <label class="campo-formulario"><span>Custo unitário *</span><input name="unitCost" type="number" min="0" step="0.01" required></label>
@@ -395,17 +395,28 @@ window.TelaOperacoes = (() => {
         const formCompra = raiz.querySelector("#form-compra");
         if (formCompra) {
             const campoAvulsoInicial = raiz.querySelector("#campo-fornecedor-avulso");
-            if (campoAvulsoInicial) campoAvulsoInicial.hidden = formCompra.elements.supplierId.value !== "";
+            if (campoAvulsoInicial) {
+                campoAvulsoInicial.hidden = formCompra.elements.supplierId.value !== "avulso";
+                campoAvulsoInicial.querySelector("input").disabled = formCompra.elements.supplierId.value !== "avulso";
+            }
             formCompra.addEventListener("change", (evento) => {
                 if (evento.target.name !== "supplierId") return;
                 const campoAvulso = raiz.querySelector("#campo-fornecedor-avulso");
-                if (campoAvulso) campoAvulso.hidden = evento.target.value !== "";
+                if (campoAvulso) {
+                    const isAvulso = evento.target.value === "avulso";
+                    campoAvulso.hidden = !isAvulso;
+                    campoAvulso.querySelector("input").disabled = !isAvulso;
+                    if (isAvulso) campoAvulso.querySelector("input").focus();
+                }
             });
             formCompra.addEventListener("submit", async (evento) => {
             evento.preventDefault();
             const campos = Object.fromEntries(new FormData(formCompra));
             try {
                 const fornecedor = dados.suppliers.find((item) => item.id === campos.supplierId);
+                if (campos.supplierId === "avulso" && !campos.supplier.trim()) {
+                    throw new Error("Informe o nome do fornecedor avulso.");
+                }
                 await window.ServicoOperacional.salvarCompra({
                     supplier: fornecedor ? fornecedor.name : campos.supplier,
                     paymentMethod: campos.paymentMethod,

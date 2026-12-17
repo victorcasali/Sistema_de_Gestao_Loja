@@ -5,6 +5,17 @@ window.TelaRelatorios = (() => {
     let paginaVendas = 1;
     let paginaDespesas = 1;
     let paginaMovimentacoes = 1;
+    const filtrosTabelas = {
+        clientes: "",
+        vendedores: "",
+        produtos: "",
+        produtosMenos: "",
+        itensAvulsos: "",
+        vendas: "",
+        despesas: "",
+        movimentacoes: ""
+    };
+    const ordenacoesTabelas = {};
 
     function escaparHTML(valor) {
         const elemento = document.createElement("span");
@@ -98,32 +109,44 @@ window.TelaRelatorios = (() => {
             <div class="grade-relatorios">
                 <section class="painel-relatorios" aria-labelledby="titulo-vendas-clientes">
                     <div class="cabecalho-secao-relatorios"><div><h2 id="titulo-vendas-clientes">Vendas por cliente</h2><p>Clientes com maior faturamento no período.</p></div></div>
+                    ${window.InteracaoTabelas.criarFiltro("clientes", filtrosTabelas.clientes, "Filtrar clientes")}
                     <div id="relatorio-vendas-clientes"></div>
                 </section>
                 <section class="painel-relatorios" aria-labelledby="titulo-produtos-vendidos">
                     <div class="cabecalho-secao-relatorios"><div><h2 id="titulo-produtos-vendidos">Produtos mais vendidos</h2><p>Ordenados pela quantidade vendida no período.</p></div></div>
+                    ${window.InteracaoTabelas.criarFiltro("produtos", filtrosTabelas.produtos, "Filtrar produtos")}
                     <div id="relatorio-produtos-vendidos"></div>
                 </section>
                 <section class="painel-relatorios" aria-labelledby="titulo-vendas-vendedor">
                     <div class="cabecalho-secao-relatorios"><div><h2 id="titulo-vendas-vendedor">Vendas por vendedor</h2><p>Quantidade e faturamento de cada vendedor.</p></div></div>
+                    ${window.InteracaoTabelas.criarFiltro("vendedores", filtrosTabelas.vendedores, "Filtrar vendedores")}
                     <div id="relatorio-vendas-vendedor"></div>
                 </section>
                 <section class="painel-relatorios" aria-labelledby="titulo-produtos-menos-vendidos">
                     <div class="cabecalho-secao-relatorios"><div><h2 id="titulo-produtos-menos-vendidos">Produtos menos vendidos</h2><p>Até cinco produtos ativos com menos unidades; inclui produtos sem venda.</p></div></div>
+                    ${window.InteracaoTabelas.criarFiltro("produtosMenos", filtrosTabelas.produtosMenos, "Filtrar produtos")}
                     <div id="relatorio-produtos-menos-vendidos"></div>
+                </section>
+                <section class="painel-relatorios" aria-labelledby="titulo-itens-avulsos">
+                    <div class="cabecalho-secao-relatorios"><div><h2 id="titulo-itens-avulsos">Itens avulsos vendidos</h2><p>Produtos informados sem cadastro no catálogo.</p></div></div>
+                    ${window.InteracaoTabelas.criarFiltro("itensAvulsos", filtrosTabelas.itensAvulsos, "Filtrar itens avulsos")}
+                    <div id="relatorio-itens-avulsos"></div>
                 </section>
             </div>
 
             <section class="painel-relatorios painel-tabela-relatorio" aria-labelledby="titulo-vendas-periodo">
                 <div class="cabecalho-secao-relatorios"><div><h2 id="titulo-vendas-periodo">Vendas no período</h2><p>Valores finais já consideram os descontos.</p></div></div>
+                ${window.InteracaoTabelas.criarFiltro("vendas", filtrosTabelas.vendas, "Filtrar vendas")}
                 <div id="relatorio-vendas-periodo"></div>
             </section>
             <section class="painel-relatorios painel-tabela-relatorio" aria-labelledby="titulo-despesas-periodo">
                 <div class="cabecalho-secao-relatorios"><div><h2 id="titulo-despesas-periodo">Despesas no período</h2><p>Compras de mercadorias aparecem aqui como despesas registradas.</p></div></div>
+                ${window.InteracaoTabelas.criarFiltro("despesas", filtrosTabelas.despesas, "Filtrar despesas")}
                 <div id="relatorio-despesas-periodo"></div>
             </section>
             <section class="painel-relatorios painel-tabela-relatorio" aria-labelledby="titulo-movimentacoes-periodo">
                 <div class="cabecalho-secao-relatorios"><div><h2 id="titulo-movimentacoes-periodo">Movimentações de estoque</h2>                <p>Inclui entradas, saídas, perdas, ajustes, vendas e estornos.</p></div></div>
+                ${window.InteracaoTabelas.criarFiltro("movimentacoes", filtrosTabelas.movimentacoes, "Filtrar movimentações")}
                 <div id="relatorio-movimentacoes-periodo"></div>
             </section>
             <footer class="rodape-pagina">Os relatórios consultam somente os dados salvos neste dispositivo.</footer>
@@ -137,6 +160,7 @@ window.TelaRelatorios = (() => {
         });
         raiz.querySelector("#exportar-csv-vendas").addEventListener("click", exportarCSV);
         raiz.addEventListener("click", trocarPagina);
+        raiz.addEventListener("input", filtrarTabela);
     }
 
     function obterDataISO(data) {
@@ -150,24 +174,59 @@ window.TelaRelatorios = (() => {
         return `<div class="estado-vazio-relatorio"><strong>${mensagem}</strong></div>`;
     }
 
+    function obterLinhasFiltradas(tipo, linhas) {
+        const ordenacao = ordenacoesTabelas[tipo] || {};
+        return window.InteracaoTabelas.filtrarEOrdenar(
+            linhas,
+            filtrosTabelas[tipo],
+            ordenacao.coluna,
+            ordenacao.direcao || "asc"
+        );
+    }
+
+    function renderizarTabelaResumo(seletor, cabecalhos, linhas, tipo, mensagemVazia) {
+        const linhasVisiveis = obterLinhasFiltradas(tipo, linhas);
+        raiz.querySelector(seletor).innerHTML = linhasVisiveis.length
+            ? `
+                <div class="area-tabela-relatorios">
+                    <table class="tabela-relatorios">
+                        <thead><tr>${window.InteracaoTabelas.criarCabecalhos(
+                            cabecalhos,
+                            tipo,
+                            (ordenacoesTabelas[tipo] || {}).coluna,
+                            (ordenacoesTabelas[tipo] || {}).direcao || "asc"
+                        )}</tr></thead>
+                        <tbody>${linhasVisiveis.join("")}</tbody>
+                    </table>
+                </div>
+            `
+            : exibirVazio(mensagemVazia);
+    }
+
     function exibirTabela(cabecalhos, linhas, pagina, tipo) {
-        if (linhas.length === 0) {
+        const linhasFiltradas = obterLinhasFiltradas(tipo, linhas);
+        if (linhasFiltradas.length === 0) {
             return exibirVazio("Nenhum registro encontrado neste período.");
         }
 
-        const quantidadePaginas = Math.ceil(linhas.length / tamanhoPagina);
+        const quantidadePaginas = Math.ceil(linhasFiltradas.length / tamanhoPagina);
         const paginaAtual = Math.min(pagina, quantidadePaginas);
         const inicio = (paginaAtual - 1) * tamanhoPagina;
-        const linhasVisiveis = linhas.slice(inicio, inicio + tamanhoPagina);
+        const linhasVisiveis = linhasFiltradas.slice(inicio, inicio + tamanhoPagina);
         return `
             <div class="area-tabela-relatorios">
                 <table class="tabela-relatorios">
-                    <thead><tr>${cabecalhos.map((cabecalho) => `<th>${cabecalho}</th>`).join("")}</tr></thead>
+                    <thead><tr>${window.InteracaoTabelas.criarCabecalhos(
+                        cabecalhos,
+                        tipo,
+                        (ordenacoesTabelas[tipo] || {}).coluna,
+                        (ordenacoesTabelas[tipo] || {}).direcao || "asc"
+                    )}</tr></thead>
                     <tbody>${linhasVisiveis.join("")}</tbody>
                 </table>
             </div>
             <nav class="paginacao-relatorios" aria-label="Paginação do relatório">
-                <span>Mostrando ${inicio + 1}–${Math.min(inicio + tamanhoPagina, linhas.length)} de ${linhas.length}</span>
+                <span>Mostrando ${inicio + 1}–${Math.min(inicio + tamanhoPagina, linhasFiltradas.length)} de ${linhasFiltradas.length}</span>
                 <div>
                     <button class="botao-secundario" type="button" data-pagina-relatorio="${tipo}" data-direcao="-1" ${paginaAtual <= 1 ? "disabled" : ""}>Anterior</button>
                     <span>Página ${paginaAtual} de ${quantidadePaginas}</span>
@@ -199,9 +258,13 @@ window.TelaRelatorios = (() => {
         const linhas = clientes.slice(0, 10).map((cliente) => `
             <tr><td>${escaparHTML(cliente.nome)}</td><td>${cliente.quantidade}</td><td>${formatarMoeda(cliente.total)}</td></tr>
         `);
-        raiz.querySelector("#relatorio-vendas-clientes").innerHTML = clientes.length
-            ? `<div class="area-tabela-relatorios"><table class="tabela-relatorios"><thead><tr><th>Cliente</th><th>Vendas</th><th>Faturamento</th></tr></thead><tbody>${linhas.join("")}</tbody></table></div>`
-            : exibirVazio("Nenhuma venda registrada neste período.");
+        renderizarTabelaResumo(
+            "#relatorio-vendas-clientes",
+            ["Cliente", "Vendas", "Faturamento"],
+            linhas,
+            "clientes",
+            "Nenhuma venda registrada neste período."
+        );
     }
 
     function renderizarVendedores(vendedores) {
@@ -213,27 +276,52 @@ window.TelaRelatorios = (() => {
         const linhas = vendedores.map((vendedor) => `
             <tr><td>${escaparHTML(vendedor.nome)}</td><td>${vendedor.quantidade}</td><td>${formatarMoeda(vendedor.total)}</td></tr>
         `);
-        raiz.querySelector("#relatorio-vendas-vendedor").innerHTML = vendedores.length
-            ? `<div class="area-tabela-relatorios"><table class="tabela-relatorios"><thead><tr><th>Vendedor</th><th>Vendas</th><th>Faturamento</th></tr></thead><tbody>${linhas.join("")}</tbody></table></div>`
-            : exibirVazio("Nenhuma venda registrada neste período.");
+        renderizarTabelaResumo(
+            "#relatorio-vendas-vendedor",
+            ["Vendedor", "Vendas", "Faturamento"],
+            linhas,
+            "vendedores",
+            "Nenhuma venda registrada neste período."
+        );
     }
 
     function renderizarProdutos(produtos) {
         const linhas = produtos.slice(0, 10).map((produto) => `
             <tr><td>${escaparHTML(produto.nome)}<small>${escaparHTML(produto.variacoes.join(", "))}</small></td><td>${formatarQuantidade(produto.quantidade)}</td><td>${formatarMoeda(produto.totalItens)}</td></tr>
         `);
-        raiz.querySelector("#relatorio-produtos-vendidos").innerHTML = produtos.length
-            ? `<div class="area-tabela-relatorios"><table class="tabela-relatorios"><thead><tr><th>Produto</th><th>Quantidade</th><th>Subtotal dos itens</th></tr></thead><tbody>${linhas.join("")}</tbody></table></div>`
-            : exibirVazio("Nenhum produto foi vendido neste período.");
+        renderizarTabelaResumo(
+            "#relatorio-produtos-vendidos",
+            ["Produto", "Quantidade", "Subtotal dos itens"],
+            linhas,
+            "produtos",
+            "Nenhum produto foi vendido neste período."
+        );
+    }
+
+    function renderizarItensAvulsos(itens) {
+        const linhas = itens.map((item) => `
+            <tr><td>${escaparHTML(item.nome)}</td><td>${formatarQuantidade(item.quantidade)}</td><td>${formatarMoeda(item.totalItens)}</td></tr>
+        `);
+        renderizarTabelaResumo(
+            "#relatorio-itens-avulsos",
+            ["Item avulso", "Quantidade", "Subtotal"],
+            linhas,
+            "itensAvulsos",
+            "Nenhum item avulso foi vendido neste período."
+        );
     }
 
     function renderizarProdutosMenosVendidos(produtos) {
         const linhas = produtos.map((produto) => `
             <tr><td>${escaparHTML(produto.nome)}</td><td>${formatarQuantidade(produto.quantidade)}</td></tr>
         `);
-        raiz.querySelector("#relatorio-produtos-menos-vendidos").innerHTML = produtos.length
-            ? `<div class="area-tabela-relatorios"><table class="tabela-relatorios"><thead><tr><th>Produto</th><th>Unidades vendidas</th></tr></thead><tbody>${linhas.join("")}</tbody></table></div>`
-            : exibirVazio("Nenhum produto ativo com variações disponível para analisar.");
+        renderizarTabelaResumo(
+            "#relatorio-produtos-menos-vendidos",
+            ["Produto", "Unidades vendidas"],
+            linhas,
+            "produtosMenos",
+            "Nenhum produto ativo com variações disponível para analisar."
+        );
     }
 
     function renderizarDespesas(despesas) {
@@ -270,6 +358,7 @@ window.TelaRelatorios = (() => {
         renderizarVendedores(dados.vendasPorVendedor);
         renderizarProdutos(dados.produtosMaisVendidos);
         renderizarProdutosMenosVendidos(dados.produtosMenosVendidos);
+        renderizarItensAvulsos(dados.itensAvulsos || []);
         raiz.querySelector("#relatorio-vendas-periodo").innerHTML = exibirTabela(
             ["Data e hora", "Cliente e itens", "Canal", "Pagamento", "Vendedor", "Total"],
             dados.vendas.map((venda) => {
@@ -294,6 +383,13 @@ window.TelaRelatorios = (() => {
             paginaVendas = 1;
             paginaDespesas = 1;
             paginaMovimentacoes = 1;
+            Object.keys(filtrosTabelas).forEach((tipo) => {
+                filtrosTabelas[tipo] = "";
+                delete ordenacoesTabelas[tipo];
+            });
+            raiz.querySelectorAll("[data-table-filter]").forEach((input) => {
+                input.value = "";
+            });
             renderizarRelatorio(dados);
         } catch (erro) {
             raiz.querySelector("#mensagem-relatorios").textContent = erro.message || "Não foi possível gerar os relatórios.";
@@ -303,6 +399,22 @@ window.TelaRelatorios = (() => {
     }
 
     function trocarPagina(evento) {
+        const sortButton = evento.target.closest("[data-table-sort]");
+        if (sortButton) {
+            const tipo = sortButton.dataset.tableSort;
+            const coluna = Number(sortButton.dataset.sortColumn);
+            const atual = ordenacoesTabelas[tipo] || {};
+            ordenacoesTabelas[tipo] = {
+                coluna,
+                direcao: atual.coluna === coluna && atual.direcao === "asc" ? "desc" : "asc"
+            };
+            if (tipo === "vendas") paginaVendas = 1;
+            if (tipo === "despesas") paginaDespesas = 1;
+            if (tipo === "movimentacoes") paginaMovimentacoes = 1;
+            renderizarRelatorio(dadosRelatorio);
+            return;
+        }
+
         const botao = evento.target.closest("[data-pagina-relatorio]");
         if (!botao || !dadosRelatorio) {
             return;
@@ -315,6 +427,22 @@ window.TelaRelatorios = (() => {
         } else if (botao.dataset.paginaRelatorio === "movimentacoes") {
             paginaMovimentacoes += direcao;
         }
+        renderizarRelatorio(dadosRelatorio);
+    }
+
+    function filtrarTabela(evento) {
+        const input = evento.target.closest("[data-table-filter]");
+        if (!input || !Object.prototype.hasOwnProperty.call(filtrosTabelas, input.dataset.tableFilter)) {
+            return;
+        }
+        const tipo = input.dataset.tableFilter;
+        filtrosTabelas[tipo] = input.value;
+        if (!dadosRelatorio) {
+            return;
+        }
+        if (tipo === "vendas") paginaVendas = 1;
+        if (tipo === "despesas") paginaDespesas = 1;
+        if (tipo === "movimentacoes") paginaMovimentacoes = 1;
         renderizarRelatorio(dadosRelatorio);
     }
 
