@@ -1,5 +1,6 @@
 window.TelaVendas = (() => {
     const pageSize = 10;
+    const saleItemsPageSize = 10;
     const rotulosFormasPagamento = {
         cash: "Dinheiro",
         pix: "Pix",
@@ -18,8 +19,15 @@ window.TelaVendas = (() => {
     let root;
     let catalog = [];
     let sales = [];
+    let saleItems = [];
     let currentPage = 1;
-    let nextRowId = 0;
+    let saleItemsPage = 1;
+    let nextSaleItemId = 0;
+    let editingSaleItemId;
+    let selectedProductId = "";
+    let historySearch = "";
+    let historySortColumn;
+    let historySortDirection = "asc";
     let timerRetorno;
 
     function escaparHTML(value) {
@@ -37,6 +45,22 @@ window.TelaVendas = (() => {
 
     function formatarQuantidade(value) {
         return new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 3 }).format(Number(value));
+    }
+
+    function imprimirComprovante(sale) {
+        const itens = sale.items.map((item) => `
+            <tr><td>${escaparHTML(item.productName)} — ${escaparHTML(item.variationName)}</td><td>${formatarQuantidade(item.quantity)}</td><td>${formatarMoeda(item.unitPrice)}</td><td>${formatarMoeda(item.total)}</td></tr>
+        `).join("");
+        const html = `<!doctype html><html><head><meta charset="utf-8"><title>Comprovante ${escaparHTML(sale.id)}</title><style>body{font-family:Arial,sans-serif;width:280px;margin:20px auto}table{width:100%;border-collapse:collapse;font-size:12px}td,th{border-bottom:1px solid #ccc;padding:6px 3px;text-align:left}h1{font-size:18px;text-align:center}.total{text-align:right;font-size:16px;font-weight:bold}@media print{body{margin:0}}</style></head><body><h1>Caminhos da Cigana</h1><p>Venda: ${escaparHTML(sale.id)}<br>${escaparHTML(new Date(sale.date).toLocaleString("pt-BR"))}<br>Cliente: ${escaparHTML(sale.customer || "Não informado")}</p><table><thead><tr><th>Item</th><th>Qtd</th><th>Preço</th><th>Total</th></tr></thead><tbody>${itens}</tbody></table><p class="total">Total: ${formatarMoeda(sale.total)}</p><p>Pagamento: ${escaparHTML(rotulosFormasPagamento[sale.paymentMethod] || "Não informado")}</p></body></html>`;
+        const janela = window.open("", "_blank", "width=360,height=600");
+        if (!janela) {
+            definirRetorno("O navegador bloqueou a abertura do comprovante.", "error");
+            return;
+        }
+        janela.document.write(html);
+        janela.document.close();
+        janela.focus();
+        janela.onload = () => janela.print();
     }
 
     function definirRetorno(message, type) {
@@ -80,7 +104,10 @@ window.TelaVendas = (() => {
                         <div class="grade-metadados-venda">
                             <label class="campo-formulario">
                                 <span>Cliente <small>(opcional)</small></span>
-                                <input name="customer" type="text" maxlength="120" placeholder="Nome do cliente">
+                                <select name="customerId" id="sale-customer-id">
+                                    <option value="">Venda avulsa</option>
+                                </select>
+                                <input name="customer" id="sale-customer-name" type="text" maxlength="120" placeholder="Nome do cliente" hidden>
                             </label>
                             <label class="campo-formulario">
                                 <span>Forma de pagamento <b aria-hidden="true">*</b></span>
@@ -92,7 +119,20 @@ window.TelaVendas = (() => {
                                     <option value="credit">Cartão de crédito</option>
                                     <option value="transfer">Transferência</option>
                                     <option value="other">Outro</option>
+                                    <option value="fiado">Fiado</option>
                                 </select>
+                            </label>
+                            <label class="campo-formulario">
+                                <span>Parcelas</span>
+                                <input name="installments" type="number" min="1" max="12" step="1" value="1">
+                            </label>
+                            <label class="campo-formulario">
+                                <span>Usar cashback</span>
+                                <input name="cashbackUsed" type="number" min="0" step="0.01" value="0">
+                            </label>
+                            <label class="campo-formulario" id="sale-fiado-due-field" hidden>
+                                <span>Vencimento do fiado</span>
+                                <input name="dueDate" type="date">
                             </label>
                             <label class="campo-formulario">
                                 <span>Canal da venda <small>(opcional)</small></span>
@@ -122,28 +162,72 @@ window.TelaVendas = (() => {
                                 </label>
                             </div>
                         </fieldset>
-
-                        <div class="cabecalho-itens-venda">
-                            <div>
-                                <h3>Produtos e variações</h3>
-                                <p>O preço começa com o valor cadastrado e pode ser ajustado nesta venda.</p>
-                            </div>
-                            <button class="botao-secundario" type="button" data-action="add-sale-item">+ Adicionar item</button>
-                        </div>
-                        <div id="lista-itens-venda" class="lista-itens-venda"></div>
-
-                        <div class="totais-venda">
-                            <label class="campo-formulario campo-desconto-venda">
-                                <span>Desconto sobre a venda (%) <b aria-hidden="true">*</b></span>
-                                <input id="sale-discount-percent" name="discountPercent" type="number" min="0" max="100" step="0.01" value="0" required>
-                            </label>
-                            <div class="linha-total-venda"><span>Subtotal</span><strong id="sale-subtotal">R$ 0,00</strong></div>
-                            <div class="linha-total-venda"><span>Desconto</span><strong id="sale-discount-amount">R$ 0,00</strong></div>
-                            <div class="linha-total-venda total-geral-venda"><span>Total</span><strong id="sale-total">R$ 0,00</strong></div>
-                        </div>
-                        <div id="sale-form-message" class="mensagem-formulario" role="alert"></div>
-                        <button class="botao-principal botao-confirmar-venda" type="submit">Confirmar venda</button>
                     </form>
+
+                    <div class="cabecalho-itens-venda">
+                        <div>
+                            <h3>Produtos e variações</h3>
+                            <p>Pesquise pelo nome, escolha uma variação e adicione à lista. Você pode editar os itens antes de confirmar.</p>
+                        </div>
+                    </div>
+                    <form id="sale-item-form" class="editor-item-venda" novalidate>
+                        <div class="campos-item-venda">
+                            <label class="campo-formulario campo-produto-venda">
+                                <span>Produto</span>
+                                <span class="busca-produto-venda">
+                                    <input id="sale-product-search" type="search" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="sale-product-suggestions" autocomplete="off" placeholder="Digite o nome ou código">
+                                    <button id="sale-product-toggle" class="botao-alternar-lista-produtos" type="button" aria-label="Mostrar todos os produtos" aria-expanded="false" aria-controls="sale-product-suggestions"><span aria-hidden="true">▾</span></button>
+                                    <span id="sale-product-suggestions" class="sugestoes-produtos-venda" role="listbox" aria-label="Sugestões de produtos" hidden></span>
+                                </span>
+                            </label>
+                            <label class="campo-formulario campo-variacao-venda">
+                                <span>Variação</span>
+                                <select id="sale-variation" disabled>
+                                    <option value="">Selecione uma variação</option>
+                                </select>
+                            </label>
+                            <label class="campo-formulario">
+                                <span>Quantidade</span>
+                                <input id="sale-quantity" type="number" min="0.001" step="any" placeholder="0">
+                            </label>
+                            <label class="campo-formulario">
+                                <span>Preço unitário</span>
+                                <input id="sale-unit-price" type="number" min="0" step="0.01" placeholder="0,00">
+                            </label>
+                        </div>
+                        <div id="sale-item-stock" class="estoque-item-venda" aria-live="polite">Pesquise e selecione um produto para consultar o estoque.</div>
+                        <div id="sale-item-message" class="mensagem-formulario" role="alert"></div>
+                        <div class="acoes-editor-item-venda">
+                            <button id="sale-item-submit" class="botao-secundario" type="submit">+ Adicionar item à venda</button>
+                            <button class="acao-textual" type="button" data-action="cancel-sale-item-edit" hidden>Cancelar edição</button>
+                        </div>
+                    </form>
+                    <form id="sale-misc-form" class="editor-item-venda" novalidate>
+                        <div class="campos-item-venda">
+                            <label class="campo-formulario"><span>Item avulso</span><input id="sale-misc-name" type="text" maxlength="120" placeholder="Descrição do item"></label>
+                            <label class="campo-formulario"><span>Quantidade</span><input id="sale-misc-quantity" type="number" min="0.001" step="any" value="1"></label>
+                            <label class="campo-formulario"><span>Preço unitário</span><input id="sale-misc-price" type="number" min="0" step="0.01" value="0"></label>
+                        </div>
+                        <div class="acoes-editor-item-venda">
+                            <button class="botao-secundario" type="submit">+ Adicionar item avulso</button>
+                        </div>
+                    </form>
+
+                    <section class="lista-itens-venda" aria-label="Itens adicionados à venda">
+                        <div id="sale-items-list" aria-live="polite"></div>
+                    </section>
+
+                    <div class="totais-venda">
+                        <label class="campo-formulario campo-desconto-venda">
+                            <span>Desconto sobre a venda (%) <b aria-hidden="true">*</b></span>
+                            <input id="sale-discount-percent" form="sale-form" name="discountPercent" type="number" min="0" max="100" step="0.01" value="0" required>
+                        </label>
+                        <div class="linha-total-venda"><span>Subtotal</span><strong id="sale-subtotal">R$ 0,00</strong></div>
+                        <div class="linha-total-venda"><span>Desconto</span><strong id="sale-discount-amount">R$ 0,00</strong></div>
+                        <div class="linha-total-venda total-geral-venda"><span>Total</span><strong id="sale-total">R$ 0,00</strong></div>
+                    </div>
+                    <div id="sale-form-message" class="mensagem-formulario" role="alert"></div>
+                    <button class="botao-principal botao-confirmar-venda" type="submit" form="sale-form">Confirmar venda</button>
                 </section>
 
                 <section class="painel-vendas painel-historico-vendas" aria-labelledby="sales-history-title">
@@ -154,6 +238,7 @@ window.TelaVendas = (() => {
                         </div>
                         <span id="total-historico-vendas" class="total-historico-vendas">0 vendas</span>
                     </div>
+                    ${window.InteracaoTabelas.criarFiltro("sales-history", historySearch, "Filtrar vendas")}
                     <div id="sales-history" aria-live="polite"></div>
                 </section>
             </div>
@@ -164,20 +249,66 @@ window.TelaVendas = (() => {
         vincularEventos();
     }
 
-    function opcoesProdutos(selectedProductId) {
-        return `
-            <option value="">Selecione um produto</option>
-            ${catalog.map((product) => `
-                <option value="${escaparHTML(product.id)}" ${product.id === selectedProductId ? "selected" : ""}>
-                    ${escaparHTML(product.name)} · ${escaparHTML(product.code)}
-                </option>
-            `).join("")}
-        `;
+    function obterRotuloProduto(product) {
+        return `${product.name} · ${product.code}`;
     }
 
-    function preencherOpcoesVariacoes(row, productId, selectedVariationId, resetValues) {
+    function normalizarBusca(value) {
+        return String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("pt-BR");
+    }
+
+    function fecharSugestoesProdutos() {
+        const input = root.querySelector("#sale-product-search");
+        const toggle = root.querySelector("#sale-product-toggle");
+        const suggestions = root.querySelector("#sale-product-suggestions");
+        input.setAttribute("aria-expanded", "false");
+        toggle.setAttribute("aria-expanded", "false");
+        suggestions.hidden = true;
+    }
+
+    function atualizarSugestoesProdutos(mostrarTodos) {
+        const query = root.querySelector("#sale-product-search").value.trim();
+        const suggestions = root.querySelector("#sale-product-suggestions");
+        const shouldOpen = Boolean(mostrarTodos || query);
+        const normalizedQuery = normalizarBusca(query);
+        const matches = mostrarTodos
+            ? catalog
+            : query
+                ? catalog.filter((product) => normalizarBusca(`${product.name} ${product.code}`).includes(normalizedQuery))
+            : [];
+        suggestions.innerHTML = matches.length
+            ? matches.map((product) => `
+                <button class="opcao-sugestao-produto" type="button" role="option" aria-selected="false" data-product-option="${escaparHTML(product.id)}">
+                    <strong>${escaparHTML(product.name)}</strong>
+                    <small>${escaparHTML(product.code)}</small>
+                </button>
+            `).join("")
+            : shouldOpen
+                ? '<span class="sem-sugestoes-produtos">Nenhum produto encontrado.</span>'
+                : "";
+        suggestions.hidden = !shouldOpen;
+        const expanded = String(shouldOpen);
+        root.querySelector("#sale-product-search").setAttribute("aria-expanded", expanded);
+        root.querySelector("#sale-product-toggle").setAttribute("aria-expanded", expanded);
+    }
+
+    function selecionarProduto(productId) {
         const product = catalog.find((item) => item.id === productId);
-        const select = row.querySelector('[data-field="variation"]');
+        if (!product) {
+            return;
+        }
+
+        selectedProductId = product.id;
+        root.querySelector("#sale-product-search").value = obterRotuloProduto(product);
+        root.querySelector("#sale-item-message").textContent = "";
+        root.querySelector("#sale-item-message").className = "mensagem-formulario";
+        fecharSugestoesProdutos();
+        preencherOpcoesVariacoes(product.id, "", true);
+    }
+
+    function preencherOpcoesVariacoes(productId, selectedVariationId, resetValues) {
+        const product = catalog.find((item) => item.id === productId);
+        const select = root.querySelector("#sale-variation");
         const variations = product ? product.variations : [];
         select.innerHTML = `
             <option value="">Selecione uma variação</option>
@@ -190,17 +321,16 @@ window.TelaVendas = (() => {
         select.disabled = variations.length === 0;
         const selected = variations.find((variation) => variation.id === selectedVariationId);
         select.value = selected ? selected.id : "";
-        atualizarVariacaoSelecionada(row, resetValues);
+        atualizarVariacaoSelecionada(resetValues);
     }
 
-    function atualizarVariacaoSelecionada(row, resetValues) {
-        const variationId = row.querySelector('[data-field="variation"]').value;
-        const variation = catalog
-            .flatMap((product) => product.variations)
-            .find((item) => item.id === variationId);
-        const quantity = row.querySelector('[data-field="quantity"]');
-        const price = row.querySelector('[data-field="unit-price"]');
-        const stock = row.querySelector(".estoque-item-venda");
+    function atualizarVariacaoSelecionada(resetValues) {
+        const variationId = root.querySelector("#sale-variation").value;
+        const product = catalog.find((item) => item.id === selectedProductId);
+        const variation = product && product.variations.find((item) => item.id === variationId);
+        const quantity = root.querySelector("#sale-quantity");
+        const price = root.querySelector("#sale-unit-price");
+        const stock = root.querySelector("#sale-item-stock");
 
         if (!variation) {
             quantity.removeAttribute("max");
@@ -209,7 +339,6 @@ window.TelaVendas = (() => {
                 quantity.value = "";
                 price.value = "";
             }
-            atualizarResumo();
             return;
         }
 
@@ -219,54 +348,21 @@ window.TelaVendas = (() => {
             quantity.value = "1";
             price.value = Number(variation.salePrice).toFixed(2);
         }
-        atualizarResumo();
     }
 
-    function criarLinhaItem() {
-        const row = document.createElement("article");
-        row.className = "linha-item-venda";
-        row.dataset.rowId = String(++nextRowId);
-        row.innerHTML = `
-            <div class="cabecalho-linha-item-venda">
-                <strong>Item ${nextRowId}</strong>
-                <button class="acao-textual acao-textual-perigo" type="button" data-action="remove-sale-item" aria-label="Remover item ${nextRowId}">Remover</button>
-            </div>
-            <div class="campos-item-venda">
-                <label class="campo-formulario campo-produto-venda">
-                    <span>Produto <b aria-hidden="true">*</b></span>
-                    <select data-field="product" required ${catalog.length === 0 ? "disabled" : ""}>
-                        ${opcoesProdutos("")}
-                    </select>
-                </label>
-                <label class="campo-formulario campo-variacao-venda">
-                    <span>Variação <b aria-hidden="true">*</b></span>
-                    <select data-field="variation" required disabled>
-                        <option value="">Selecione uma variação</option>
-                    </select>
-                </label>
-                <label class="campo-formulario">
-                    <span>Quantidade <b aria-hidden="true">*</b></span>
-                    <input data-field="quantity" type="number" min="0.001" step="any" placeholder="0" required>
-                </label>
-                <label class="campo-formulario">
-                    <span>Preço unitário <b aria-hidden="true">*</b></span>
-                    <input data-field="unit-price" type="number" min="0" step="0.01" placeholder="0,00" required>
-                </label>
-            </div>
-            <div class="estoque-item-venda" aria-live="polite">Selecione uma variação para consultar o saldo.</div>
-            <div class="total-linha-item-venda">Subtotal do item <strong>R$ 0,00</strong></div>
-        `;
-        root.querySelector("#lista-itens-venda").append(row);
-        atualizarBotoesRemocao();
-        return row;
-    }
-
-    function atualizarBotoesRemocao() {
-        const rows = root.querySelectorAll(".linha-item-venda");
-        rows.forEach((row) => {
-            const button = row.querySelector('[data-action="remove-sale-item"]');
-            button.disabled = rows.length <= 1;
-        });
+    function redefinirEditorItem() {
+        editingSaleItemId = undefined;
+        selectedProductId = "";
+        root.querySelector("#sale-item-form").reset();
+        root.querySelector("#sale-variation").innerHTML = '<option value="">Selecione uma variação</option>';
+        root.querySelector("#sale-variation").disabled = true;
+        root.querySelector("#sale-quantity").removeAttribute("max");
+        root.querySelector("#sale-item-stock").textContent = "Pesquise e selecione um produto para consultar o estoque.";
+        root.querySelector("#sale-item-message").textContent = "";
+        root.querySelector("#sale-item-message").className = "mensagem-formulario";
+        root.querySelector("#sale-item-submit").textContent = "+ Adicionar item à venda";
+        root.querySelector('[data-action="cancel-sale-item-edit"]').hidden = true;
+        fecharSugestoesProdutos();
     }
 
     function atualizarResumo() {
@@ -275,14 +371,9 @@ window.TelaVendas = (() => {
         }
 
         let subtotalCents = 0;
-        root.querySelectorAll(".linha-item-venda").forEach((row) => {
-            const quantity = Number(row.querySelector('[data-field="quantity"]').value);
-            const unitPrice = Number(row.querySelector('[data-field="unit-price"]').value);
-            const lineCents = Number.isFinite(quantity) && quantity > 0 && Number.isFinite(unitPrice) && unitPrice >= 0
-                ? Math.round(quantity * unitPrice * 100)
-                : 0;
+        saleItems.forEach((item) => {
+            const lineCents = Math.round(item.quantity * item.unitPrice * 100);
             subtotalCents += lineCents;
-            row.querySelector(".total-linha-item-venda strong").textContent = formatarMoeda(lineCents / 100);
         });
 
         const input = root.querySelector("#sale-discount-percent");
@@ -296,63 +387,202 @@ window.TelaVendas = (() => {
         root.querySelector("#sale-total").textContent = formatarMoeda((subtotalCents - discountCents) / 100);
     }
 
+    function exibirItensVenda() {
+        const list = root.querySelector("#sale-items-list");
+        const pageCount = Math.max(1, Math.ceil(saleItems.length / saleItemsPageSize));
+        saleItemsPage = Math.min(saleItemsPage, pageCount);
+
+        if (saleItems.length === 0) {
+            list.innerHTML = '<div class="itens-venda-vazios">Os itens adicionados aparecerão aqui.</div>';
+            atualizarResumo();
+            return;
+        }
+
+        const start = (saleItemsPage - 1) * saleItemsPageSize;
+        const visibleItems = saleItems.slice(start, start + saleItemsPageSize);
+        list.innerHTML = `
+            <div class="lista-resumo-itens-venda">
+                ${visibleItems.map((item) => `
+                    <article class="item-resumo-venda">
+                        <div class="texto-resumo-venda">
+                            <strong>${escaparHTML(item.productName)} — ${escaparHTML(item.variationName)}</strong>
+                            <span>${formatarQuantidade(item.quantity)} ${escaparHTML(item.unit)} × ${formatarMoeda(item.unitPrice)} = <b>${formatarMoeda(item.quantity * item.unitPrice)}</b></span>
+                        </div>
+                        <div class="acoes-item-venda">
+                            <button class="acao-textual" type="button" data-action="edit-sale-item" data-item-id="${item.id}">Editar</button>
+                            <button class="acao-textual acao-textual-perigo" type="button" data-action="remove-sale-item" data-item-id="${item.id}">Remover</button>
+                        </div>
+                    </article>
+                `).join("")}
+            </div>
+            ${pageCount > 1 ? `
+                <nav class="paginacao-lista paginacao-itens-venda" aria-label="Paginação dos itens da venda">
+                    <span>Mostrando ${start + 1}–${Math.min(start + saleItemsPageSize, saleItems.length)} de ${saleItems.length} itens</span>
+                    <div>
+                        <button class="botao-secundario" type="button" data-sale-items-page="-1" ${saleItemsPage <= 1 ? "disabled" : ""}>Anterior</button>
+                        <span>Página ${saleItemsPage} de ${pageCount}</span>
+                        <button class="botao-secundario" type="button" data-sale-items-page="1" ${saleItemsPage >= pageCount ? "disabled" : ""}>Próxima</button>
+                    </div>
+                </nav>
+            ` : ""}
+        `;
+        atualizarResumo();
+    }
+
+    function selecionarProdutoPeloTexto() {
+        const value = root.querySelector("#sale-product-search").value.trim();
+        atualizarSugestoesProdutos(false);
+        root.querySelector("#sale-item-message").textContent = "";
+        root.querySelector("#sale-item-message").className = "mensagem-formulario";
+        selectedProductId = "";
+        preencherOpcoesVariacoes("", "", true);
+        root.querySelector("#sale-item-stock").textContent = value
+            ? "Escolha um produto disponível nas sugestões."
+            : "Pesquise e selecione um produto para consultar o estoque.";
+    }
+
+    function adicionarOuEditarItem(event) {
+        event.preventDefault();
+        const form = root.querySelector("#sale-item-form");
+        if (!form.reportValidity()) {
+            const invalidField = Array.from(form.querySelectorAll("input, select"))
+                .find((field) => !field.checkValidity());
+            if (invalidField) {
+                invalidField.focus();
+            }
+            return;
+        }
+
+        const product = catalog.find((item) => item.id === selectedProductId);
+        const variationId = root.querySelector("#sale-variation").value;
+        const variation = product && product.variations.find((item) => item.id === variationId);
+        const quantity = Number(root.querySelector("#sale-quantity").value);
+        const unitPrice = Number(root.querySelector("#sale-unit-price").value);
+        const message = root.querySelector("#sale-item-message");
+
+        if (!product || !variation) {
+            message.textContent = "Selecione um produto e uma variação disponíveis.";
+            message.className = "mensagem-formulario mensagem-formulario-erro";
+            root.querySelector("#sale-product-search").focus();
+            return;
+        }
+        if (!Number.isFinite(quantity) || quantity <= 0 || quantity > variation.stock) {
+            message.textContent = `Informe uma quantidade maior que zero e até ${formatarQuantidade(variation.stock)} ${variation.unit}.`;
+            message.className = "mensagem-formulario mensagem-formulario-erro";
+            root.querySelector("#sale-quantity").focus();
+            return;
+        }
+        if (root.querySelector("#sale-unit-price").value.trim() === "" || !Number.isFinite(unitPrice) || unitPrice < 0) {
+            message.textContent = "Informe um preço unitário válido.";
+            message.className = "mensagem-formulario mensagem-formulario-erro";
+            root.querySelector("#sale-unit-price").focus();
+            return;
+        }
+
+        const item = {
+            id: editingSaleItemId || ++nextSaleItemId,
+            productId: product.id,
+            productName: product.name,
+            variationId: variation.id,
+            variationName: variation.name,
+            unit: variation.unit,
+            quantity,
+            unitPrice
+        };
+        if (editingSaleItemId) {
+            saleItems = saleItems.map((current) => current.id === editingSaleItemId ? item : current);
+        } else {
+            saleItems.push(item);
+        }
+        saleItemsPage = Math.ceil(saleItems.length / saleItemsPageSize);
+        redefinirEditorItem();
+        exibirItensVenda();
+    }
+
+    function editarItemVenda(itemId) {
+        const item = saleItems.find((current) => current.id === itemId);
+        if (!item) {
+            return;
+        }
+        editingSaleItemId = item.id;
+        selectedProductId = item.productId;
+        root.querySelector("#sale-product-search").value = obterRotuloProduto(catalog.find((product) => product.id === item.productId) || { name: item.productName, code: "" });
+        preencherOpcoesVariacoes(item.productId, item.variationId, false);
+        root.querySelector("#sale-quantity").value = String(item.quantity);
+        root.querySelector("#sale-unit-price").value = Number(item.unitPrice).toFixed(2);
+        root.querySelector("#sale-item-submit").textContent = "Salvar correção";
+        root.querySelector('[data-action="cancel-sale-item-edit"]').hidden = false;
+        root.querySelector("#sale-item-message").textContent = "";
+        root.querySelector("#sale-quantity").focus();
+    }
+
     function exibirHistoricoVendas() {
         const history = root.querySelector("#sales-history");
         const total = sales.length;
-        const pageCount = Math.max(1, Math.ceil(total / pageSize));
-        currentPage = Math.min(currentPage, pageCount);
         const totalConcluidas = sales.filter((sale) => sale.status === "completed").length;
         const totalCanceladas = sales.filter((sale) => sale.status === "cancelled").length;
         root.querySelector("#total-historico-vendas").textContent =
             `${totalConcluidas} concluídas · ${totalCanceladas} canceladas`;
 
-        if (total === 0) {
+        const rows = sales.map((sale) => `
+            <tr>
+                <td class="data-venda">${escaparHTML(new Date(sale.date).toLocaleString("pt-BR"))}</td>
+                <td>
+                    <strong>${escaparHTML(sale.customer || "Cliente não informado")}</strong>
+                    <div class="resumo-item-venda">
+                        ${sale.items.map((item) => `
+                            <span>${escaparHTML(item.productName)} — ${escaparHTML(item.variationName)} × ${formatarQuantidade(item.quantity)}</span>
+                        `).join("")}
+                    </div>
+                    <small>Subtotal ${formatarMoeda(sale.subtotal)} · Desconto ${formatarMoeda(sale.discountAmount)} (${formatarQuantidade(sale.discountPercent || 0)}%)</small>
+                </td>
+                <td>${escaparHTML(rotulosFormasPagamento[sale.paymentMethod] || "Não informado")}<small class="canal-venda">${escaparHTML((rotulosCanaisVenda[sale.channel] || "Canal não informado").toLocaleUpperCase("pt-BR"))}</small></td>
+                <td>${escaparHTML(sale.employee || "Não informado")}</td>
+                <td class="celula-total-venda">${formatarMoeda(sale.total)}</td>
+                <td class="celula-situacao-venda">
+                    ${sale.status === "cancelled"
+                        ? `<span class="selo-venda-cancelada">Cancelada</span><small>${escaparHTML(sale.cancelledAt ? new Date(sale.cancelledAt).toLocaleString("pt-BR") : "")} · ${escaparHTML(sale.cancellationReason || "Motivo não informado")}</small>`
+                        : `<span class="selo-venda-concluida">Concluída</span><button class="acao-textual" type="button" data-action="print-sale" data-sale-id="${escaparHTML(sale.id)}">Comprovante</button><button class="acao-textual" type="button" data-action="whatsapp-sale" data-sale-id="${escaparHTML(sale.id)}">WhatsApp</button><button class="acao-textual acao-textual-perigo botao-cancelar-venda" type="button" data-action="cancel-sale" data-sale-id="${escaparHTML(sale.id)}">Cancelar venda</button>`}
+                </td>
+            </tr>
+        `);
+        const filteredRows = window.InteracaoTabelas.filtrarEOrdenar(
+            rows,
+            historySearch,
+            historySortColumn,
+            historySortDirection
+        );
+        const pageCount = Math.max(1, Math.ceil(filteredRows.length / pageSize));
+        currentPage = Math.min(currentPage, pageCount);
+        if (filteredRows.length === 0) {
             history.innerHTML = `
                 <div class="historico-vendas-vazio">
-                    <strong>Nenhuma venda registrada</strong>
-                    <span>As vendas concluídas aparecerão aqui.</span>
+                    <strong>${total === 0 ? "Nenhuma venda registrada" : "Nenhuma venda encontrada"}</strong>
+                    <span>${total === 0 ? "As vendas concluídas aparecerão aqui." : "Tente outro nome de cliente, produto ou vendedor."}</span>
                 </div>
             `;
             return;
         }
 
         const start = (currentPage - 1) * pageSize;
-        const pageSales = sales.slice(start, start + pageSize);
+        const visibleRows = filteredRows.slice(start, start + pageSize);
         history.innerHTML = `
             <div class="area-tabela-vendas">
                 <table class="tabela-vendas">
                     <thead>
-                        <tr><th>Data e hora</th><th>Cliente e itens</th><th>Pagamento / canal</th><th>Vendedor</th><th>Total</th><th>Situação</th></tr>
+                        <tr>${window.InteracaoTabelas.criarCabecalhos(
+                            ["Data e hora", "Cliente e itens", "Pagamento / canal", "Vendedor", "Total", "Situação"],
+                            "sales-history",
+                            historySortColumn,
+                            historySortDirection
+                        )}</tr>
                     </thead>
-                    <tbody>
-                        ${pageSales.map((sale) => `
-                            <tr>
-                                <td class="data-venda">${escaparHTML(new Date(sale.date).toLocaleString("pt-BR"))}</td>
-                                <td>
-                                    <strong>${escaparHTML(sale.customer || "Cliente não informado")}</strong>
-                                    <div class="resumo-item-venda">
-                                        ${sale.items.map((item) => `
-                                            <span>${escaparHTML(item.productName)} — ${escaparHTML(item.variationName)} × ${formatarQuantidade(item.quantity)}</span>
-                                        `).join("")}
-                                    </div>
-                                    <small>Subtotal ${formatarMoeda(sale.subtotal)} · Desconto ${formatarMoeda(sale.discountAmount)} (${formatarQuantidade(sale.discountPercent || 0)}%)</small>
-                                </td>
-                                <td>${escaparHTML(rotulosFormasPagamento[sale.paymentMethod] || "Não informado")}<small class="canal-venda">${escaparHTML((rotulosCanaisVenda[sale.channel] || "Canal não informado").toLocaleUpperCase("pt-BR"))}</small></td>
-                                <td>${escaparHTML(sale.employee || "Não informado")}</td>
-                                <td class="celula-total-venda">${formatarMoeda(sale.total)}</td>
-                                <td class="celula-situacao-venda">
-                                    ${sale.status === "cancelled"
-                                        ? `<span class="selo-venda-cancelada">Cancelada</span><small>${escaparHTML(sale.cancelledAt ? new Date(sale.cancelledAt).toLocaleString("pt-BR") : "")} · ${escaparHTML(sale.cancellationReason || "Motivo não informado")}</small>`
-                                        : `<span class="selo-venda-concluida">Concluída</span><button class="acao-textual acao-textual-perigo botao-cancelar-venda" type="button" data-action="cancel-sale" data-sale-id="${escaparHTML(sale.id)}">Cancelar venda</button>`}
-                                </td>
-                            </tr>
-                        `).join("")}
-                    </tbody>
+                    <tbody>${visibleRows.join("")}</tbody>
                 </table>
             </div>
             <div class="paginacao-vendas">
                 <button class="botao-secundario" type="button" data-page-direction="-1" ${currentPage <= 1 ? "disabled" : ""}>Anterior</button>
-                <span>Página ${currentPage} de ${pageCount} · ${total} registros</span>
+                <span>Página ${currentPage} de ${pageCount} · ${filteredRows.length} registros</span>
                 <button class="botao-secundario" type="button" data-page-direction="1" ${currentPage >= pageCount ? "disabled" : ""}>Próxima</button>
             </div>
         `;
@@ -361,17 +591,20 @@ window.TelaVendas = (() => {
     async function atualizarCatalogo() {
         catalog = await window.ServicoVendas.obterCatalogo();
         root.querySelector("#sales-no-products").hidden = catalog.length > 0;
-        root.querySelector("#sale-form [type='submit']").disabled = catalog.length === 0;
-
-        root.querySelectorAll(".linha-item-venda").forEach((row) => {
-            const productId = row.querySelector('[data-field="product"]').value;
-            const variationId = row.querySelector('[data-field="variation"]').value;
-            const productSelect = row.querySelector('[data-field="product"]');
-            productSelect.innerHTML = opcoesProdutos(productId);
-            productSelect.disabled = catalog.length === 0;
-            productSelect.value = catalog.some((product) => product.id === productId) ? productId : "";
-            preencherOpcoesVariacoes(row, productSelect.value, variationId, false);
-        });
+        root.querySelector("[form='sale-form'][type='submit']").disabled = catalog.length === 0;
+        root.querySelector("#sale-item-submit").disabled = catalog.length === 0;
+        root.querySelector("#sale-product-search").disabled = catalog.length === 0;
+        root.querySelector("#sale-product-toggle").disabled = catalog.length === 0;
+        const product = catalog.find((item) => item.id === selectedProductId);
+        if (product) {
+            root.querySelector("#sale-product-search").value = obterRotuloProduto(product);
+            preencherOpcoesVariacoes(product.id, root.querySelector("#sale-variation").value, false);
+        } else {
+            selectedProductId = "";
+            root.querySelector("#sale-product-search").value = "";
+            preencherOpcoesVariacoes("", "", true);
+        }
+        atualizarSugestoesProdutos(false);
         return true;
     }
 
@@ -453,19 +686,9 @@ window.TelaVendas = (() => {
         const form = event.target;
         const formRoot = root;
         if (!form.reportValidity()) {
-            const invalidField = Array.from(form.querySelectorAll("input, select"))
+            const invalidField = Array.from(form.elements)
                 .find((field) => !field.checkValidity());
-            let message = "Confira os campos da venda e preencha valores válidos.";
-            if (invalidField && invalidField.dataset.field === "quantity" && invalidField.validity.rangeOverflow) {
-                const row = invalidField.closest(".linha-item-venda");
-                const variationId = row.querySelector('[data-field="variation"]').value;
-                const variation = catalog
-                    .flatMap((product) => product.variations)
-                    .find((item) => item.id === variationId);
-                message = variation
-                    ? `A quantidade não pode superar o estoque disponível (${formatarQuantidade(variation.stock)} ${variation.unit}).`
-                    : "A quantidade não pode superar o estoque disponível.";
-            }
+            const message = "Confira os campos da venda e preencha valores válidos.";
             root.querySelector("#sale-form-message").textContent = message;
             root.querySelector("#sale-form-message").className = "mensagem-formulario mensagem-formulario-erro";
             if (invalidField) {
@@ -474,21 +697,37 @@ window.TelaVendas = (() => {
             return;
         }
 
-        const items = Array.from(root.querySelectorAll(".linha-item-venda")).map((row) => ({
-            productId: row.querySelector('[data-field="product"]').value,
-            variationId: row.querySelector('[data-field="variation"]').value,
-            quantity: row.querySelector('[data-field="quantity"]').value,
-            unitPrice: row.querySelector('[data-field="unit-price"]').value
+        if (saleItems.length === 0) {
+            const message = root.querySelector("#sale-form-message");
+            message.textContent = "Adicione pelo menos um item antes de confirmar a venda.";
+            message.className = "mensagem-formulario mensagem-formulario-erro";
+            root.querySelector("#sale-product-search").focus();
+            return;
+        }
+
+        const items = saleItems.map((item) => ({
+            isMisc: Boolean(item.isMisc),
+            name: item.productName || "",
+            productId: item.productId,
+            variationId: item.variationId,
+            quantity: item.quantity,
+            unitPrice: item.unitPrice
         }));
         const input = {
-            customer: form.elements.customer.value,
+            customer: form.elements.customerId.value
+                ? form.elements.customerId.selectedOptions[0].textContent
+                : form.elements.customer.value,
+            customerId: form.elements.customerId.value,
             employee: form.elements.employee.value,
             paymentMethod: form.elements.paymentMethod.value,
             channel: form.elements.channel.value,
             discountPercent: form.elements.discountPercent.value,
+            installments: form.elements.installments.value,
+            cashbackUsed: form.elements.cashbackUsed.value,
+            dueDate: form.elements.dueDate.value,
             items
         };
-        const submitButton = form.querySelector('[type="submit"]');
+        const submitButton = root.querySelector("[form='sale-form'][type='submit']");
         submitButton.disabled = true;
         submitButton.textContent = "Registrando venda...";
         root.querySelector("#sale-form-message").textContent = "";
@@ -514,10 +753,12 @@ window.TelaVendas = (() => {
         }
 
         form.reset();
-        root.querySelector("#lista-itens-venda").innerHTML = "";
-        nextRowId = 0;
-        criarLinhaItem();
-        atualizarResumo();
+        root.querySelector("#sale-item-form").reset();
+        saleItems = [];
+        saleItemsPage = 1;
+        nextSaleItemId = 0;
+        redefinirEditorItem();
+        exibirItensVenda();
         currentPage = 1;
         const catalogUpdated = await atualizarCatalogo();
         const historyUpdated = await atualizarVendas();
@@ -535,24 +776,99 @@ window.TelaVendas = (() => {
         root.addEventListener("submit", (event) => {
             if (event.target.id === "sale-form") {
                 enviarFormulario(event);
+            } else if (event.target.id === "sale-item-form") {
+                adicionarOuEditarItem(event);
+            } else if (event.target.id === "sale-misc-form") {
+                event.preventDefault();
+                const name = root.querySelector("#sale-misc-name").value.trim();
+                const quantity = Number(root.querySelector("#sale-misc-quantity").value);
+                const unitPrice = Number(root.querySelector("#sale-misc-price").value);
+                if (!name || !Number.isFinite(quantity) || quantity <= 0 || !Number.isFinite(unitPrice) || unitPrice < 0) {
+                    definirRetorno("Informe descrição, quantidade e preço válidos para o item avulso.", "error");
+                    return;
+                }
+                saleItems.push({
+                    id: ++nextSaleItemId,
+                    isMisc: true,
+                    productId: "",
+                    variationId: "",
+                    productName: name,
+                    variationName: "Item avulso",
+                    quantity,
+                    unitPrice,
+                    unit: "un"
+                });
+                event.target.reset();
+                exibirItensVenda();
+                atualizarResumo();
             }
         });
         root.addEventListener("click", (event) => {
-            const action = event.target.closest("[data-action]");
-            if (action && action.dataset.action === "add-sale-item") {
-                criarLinhaItem();
+            const productOption = event.target.closest("[data-product-option]");
+            if (productOption) {
+                selecionarProduto(productOption.dataset.productOption);
                 return;
             }
-            if (action && action.dataset.action === "remove-sale-item") {
-                if (root.querySelectorAll(".linha-item-venda").length > 1) {
-                    action.closest(".linha-item-venda").remove();
-                    atualizarBotoesRemocao();
-                    atualizarResumo();
+            if (event.target.closest("#sale-product-toggle")) {
+                if (root.querySelector("#sale-product-suggestions").hidden) {
+                    atualizarSugestoesProdutos(true);
+                } else {
+                    fecharSugestoesProdutos();
                 }
+                return;
+            }
+            if (!event.target.closest(".busca-produto-venda")) {
+                fecharSugestoesProdutos();
+            }
+
+            const action = event.target.closest("[data-action]");
+            if (action && action.dataset.action === "remove-sale-item") {
+                const itemId = Number(action.dataset.itemId);
+                saleItems = saleItems.filter((item) => item.id !== itemId);
+                if (editingSaleItemId === itemId) {
+                    redefinirEditorItem();
+                }
+                exibirItensVenda();
+                return;
+            }
+            if (action && action.dataset.action === "edit-sale-item") {
+                editarItemVenda(Number(action.dataset.itemId));
+                return;
+            }
+            if (action && action.dataset.action === "cancel-sale-item-edit") {
+                redefinirEditorItem();
                 return;
             }
             if (action && action.dataset.action === "cancel-sale") {
                 cancelarVendaRegistrada(action.dataset.saleId, action);
+                return;
+            }
+            if (action && action.dataset.action === "print-sale") {
+                const sale = sales.find((candidate) => candidate.id === action.dataset.saleId);
+                if (sale) imprimirComprovante(sale);
+                return;
+            }
+            if (action && action.dataset.action === "whatsapp-sale") {
+                const sale = sales.find((candidate) => candidate.id === action.dataset.saleId);
+                if (sale) {
+                    (async () => {
+                        let phone = "";
+                        if (sale.customerId) {
+                            const customers = await window.BancoDados.listarTodos("customers");
+                            const customer = customers.find((candidate) => candidate.id === sale.customerId);
+                            phone = customer ? customer.phone : "";
+                        }
+                        const message = `Venda concluída — ${formatarMoeda(sale.total)}. Obrigada pela preferência!`;
+                        window.open(`https://wa.me/${phone ? "55" + phone : ""}?text=${encodeURIComponent(message)}`, "_blank");
+                    })();
+                }
+                return;
+            }
+
+            const saleItemsPageButton = event.target.closest("[data-sale-items-page]");
+            if (saleItemsPageButton && !saleItemsPageButton.disabled) {
+                saleItemsPage += Number(saleItemsPageButton.dataset.saleItemsPage);
+                exibirItensVenda();
                 return;
             }
 
@@ -560,21 +876,85 @@ window.TelaVendas = (() => {
             if (pageButton && !pageButton.disabled) {
                 currentPage += Number(pageButton.dataset.pageDirection);
                 exibirHistoricoVendas();
+                return;
+            }
+
+            const sortButton = event.target.closest("[data-table-sort='sales-history']");
+            if (sortButton) {
+                const column = Number(sortButton.dataset.sortColumn);
+                historySortDirection = historySortColumn === column && historySortDirection === "asc" ? "desc" : "asc";
+                historySortColumn = column;
+                currentPage = 1;
+                exibirHistoricoVendas();
             }
         });
         root.addEventListener("change", (event) => {
-            const row = event.target.closest(".linha-item-venda");
-            if (row && event.target.dataset.field === "product") {
-                preencherOpcoesVariacoes(row, event.target.value, "", true);
-            } else if (row && event.target.dataset.field === "variation") {
-                atualizarVariacaoSelecionada(row, true);
+            if (event.target.id === "sale-variation") {
+                atualizarVariacaoSelecionada(true);
+            } else if (event.target.id === "sale-discount-percent") {
+                atualizarResumo();
+            } else if (event.target.name === "paymentMethod") {
+                const campoFiado = root.querySelector("#sale-fiado-due-field");
+                if (campoFiado) campoFiado.hidden = event.target.value !== "fiado";
+            } else if (event.target.name === "customerId") {
+                const nameInput = root.querySelector("#sale-customer-name");
+                if (nameInput) {
+                    nameInput.value = event.target.value
+                        ? event.target.selectedOptions[0].textContent
+                        : "";
+                }
+            }
+        });
+        root.addEventListener("input", (event) => {
+            if (event.target.id === "sale-product-search") {
+                selecionarProdutoPeloTexto();
+            } else if (event.target.dataset.tableFilter === "sales-history") {
+                historySearch = event.target.value;
+                currentPage = 1;
+                exibirHistoricoVendas();
             } else if (event.target.id === "sale-discount-percent") {
                 atualizarResumo();
             }
         });
-        root.addEventListener("input", (event) => {
-            if (event.target.matches('[data-field="quantity"], [data-field="unit-price"], #sale-discount-percent')) {
-                atualizarResumo();
+        root.addEventListener("keydown", (event) => {
+            const option = event.target.closest("[data-product-option]");
+            if (option) {
+                if (event.key === "Escape") {
+                    fecharSugestoesProdutos();
+                    root.querySelector("#sale-product-search").focus();
+                } else if (event.key === "ArrowDown" && option.nextElementSibling) {
+                    event.preventDefault();
+                    option.nextElementSibling.focus();
+                } else if (event.key === "ArrowUp") {
+                    event.preventDefault();
+                    if (option.previousElementSibling && option.previousElementSibling.matches("[data-product-option]")) {
+                        option.previousElementSibling.focus();
+                    } else {
+                        root.querySelector("#sale-product-search").focus();
+                    }
+                }
+                return;
+            }
+            if (event.target.id !== "sale-product-search") {
+                return;
+            }
+            if (event.key === "Escape") {
+                fecharSugestoesProdutos();
+            } else if (event.key === "ArrowDown") {
+                if (root.querySelector("#sale-product-suggestions").hidden) {
+                    atualizarSugestoesProdutos(true);
+                }
+                const firstOption = root.querySelector("[data-product-option]");
+                if (firstOption) {
+                    event.preventDefault();
+                    firstOption.focus();
+                }
+            } else if (event.key === "Enter" && !root.querySelector("#sale-product-suggestions").hidden) {
+                const firstOption = root.querySelector("[data-product-option]");
+                if (firstOption) {
+                    event.preventDefault();
+                    selecionarProduto(firstOption.dataset.productOption);
+                }
             }
         });
     }
@@ -583,9 +963,17 @@ window.TelaVendas = (() => {
         desmontar();
         root = container;
         montarEstrutura();
-        criarLinhaItem();
+        exibirItensVenda();
 
         try {
+            const customers = await window.BancoDados.listarTodos("customers");
+            const customerSelect = root.querySelector("#sale-customer-id");
+            if (customerSelect) {
+                customerSelect.insertAdjacentHTML("beforeend", customers
+                    .sort((a, b) => a.name.localeCompare(b.name, "pt-BR"))
+                    .map((customer) => `<option value="${escaparHTML(customer.id)}">${escaparHTML(customer.name)}${customer.phone ? ` · ${escaparHTML(customer.phone)}` : ""}</option>`)
+                    .join(""));
+            }
             await atualizarCatalogo();
             await atualizarVendas();
         } catch (error) {
@@ -603,8 +991,15 @@ window.TelaVendas = (() => {
         root = undefined;
         catalog = [];
         sales = [];
+        saleItems = [];
         currentPage = 1;
-        nextRowId = 0;
+        saleItemsPage = 1;
+        nextSaleItemId = 0;
+        editingSaleItemId = undefined;
+        selectedProductId = "";
+        historySearch = "";
+        historySortColumn = undefined;
+        historySortDirection = "asc";
     }
 
     return { montar, desmontar };

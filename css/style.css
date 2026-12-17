@@ -4110,6 +4110,21 @@ a:focus-visible {
     gap: 8px;
 }
 
+.confirmacao-operacao {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--ink);
+}
+
+.acoes-linha-operacao {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
 @media (max-width: 980px) {
     .grade-operacoes {
         grid-template-columns: 1fr;

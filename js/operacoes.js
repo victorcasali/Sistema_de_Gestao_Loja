@@ -8,7 +8,9 @@ window.TelaOperacoes = (() => {
         cashbackLedger: [],
         purchases: [],
         cashSessions: [],
-        cashMovements: []
+        cashMovements: [],
+        suppliers: [],
+        cashbackSettings: null
     };
 
     function escapar(valor) {
@@ -92,7 +94,12 @@ window.TelaOperacoes = (() => {
                     <div class="lista-operacao">${dados.customers.length ? dados.customers.map((cliente) => `
                         <article class="linha-operacao">
                             <div><strong>${escapar(cliente.name)}</strong><span>${escapar(cliente.phone || "Sem telefone")}</span></div>
-                            <strong>${moeda(cliente.cashback)}</strong>
+                            <div class="acoes-linha-operacao">
+                                <strong>${moeda(cliente.cashback)}</strong>
+                                ${cliente.phone ? `<button class="acao-textual" type="button" data-acao="whatsapp-cliente" data-id="${escapar(cliente.id)}">WhatsApp</button>` : ""}
+                                <button class="acao-textual" type="button" data-acao="ficha-cliente" data-id="${escapar(cliente.id)}">Ficha</button>
+                                <button class="acao-textual" type="button" data-acao="excluir-cliente" data-id="${escapar(cliente.id)}">Excluir</button>
+                            </div>
                         </article>`).join("") : '<div class="estado-operacao">Nenhum cliente cadastrado.</div>'}</div>
                 </section>
             </div>`;
@@ -118,7 +125,12 @@ window.TelaOperacoes = (() => {
                     <div class="lista-operacao">${dados.quotes.length ? dados.quotes.map((orcamento) => `
                         <article class="linha-operacao">
                             <div><strong>${escapar(orcamento.number)}</strong><span>${escapar(orcamento.customerName || "Cliente avulso")} · ${escapar(orcamento.status)}</span></div>
-                            <strong>${moeda(orcamento.total)}</strong>
+                            <div class="acoes-linha-operacao">
+                                <strong>${moeda(orcamento.total)}</strong>
+                                ${orcamento.customerPhone ? `<button class="acao-textual" type="button" data-acao="whatsapp-orcamento" data-id="${escapar(orcamento.id)}">WhatsApp</button>` : ""}
+                                ${orcamento.status !== "convertido" ? `<button class="acao-textual" type="button" data-acao="converter-orcamento" data-id="${escapar(orcamento.id)}">Converter</button>` : ""}
+                                <button class="acao-textual" type="button" data-acao="excluir-orcamento" data-id="${escapar(orcamento.id)}">Excluir</button>
+                            </div>
                         </article>`).join("") : '<div class="estado-operacao">Nenhum orçamento registrado.</div>'}</div>
                 </section>
             </div>`;
@@ -149,16 +161,32 @@ window.TelaOperacoes = (() => {
                     <div class="lista-operacao">${dados.fiados.filter((fiado) => fiado.status !== "pago").length ? dados.fiados.filter((fiado) => fiado.status !== "pago").map((fiado) => `
                         <article class="linha-operacao">
                             <div><strong>${escapar(fiado.customerName)}</strong><span>Vence em ${escapar(fiado.dueDate || "-")}</span></div>
-                            <strong>${moeda(fiado.total - fiado.paid)}</strong>
+                            <div class="acoes-linha-operacao">
+                                <strong>${moeda(fiado.total - fiado.paid)}</strong>
+                                ${fiado.customerPhone ? `<button class="acao-textual" type="button" data-acao="whatsapp-fiado" data-id="${escapar(fiado.id)}">Cobrar</button>` : ""}
+                                <button class="acao-textual" type="button" data-acao="excluir-fiado" data-id="${escapar(fiado.id)}">Excluir</button>
+                            </div>
                         </article>`).join("") : '<div class="estado-operacao">Nenhuma conta pendente.</div>'}</div>
                 </section>
             </div>`;
     }
 
     function renderizarCashback() {
+        const regra = dados.cashbackSettings || {};
         return `
             <div class="grade-operacoes">
                 <section class="painel-operacao">
+                    <h2>Regras do cashback</h2>
+                    <form id="form-regras-cashback" class="formulario-operacao">
+                        <label class="confirmacao-operacao"><input name="enabled" type="checkbox" ${regra.enabled ? "checked" : ""}> Cashback ativo</label>
+                        <label class="campo-formulario"><span>Compra mínima para ganhar</span><input name="minPurchaseToEarn" type="number" min="0" step="0.01" value="${Number(regra.minPurchaseToEarn || 0).toFixed(2)}"></label>
+                        <label class="campo-formulario"><span>Percentual ganho</span><input name="percent" type="number" min="0" max="100" step="0.01" value="${Number(regra.percent || 0).toFixed(2)}"></label>
+                        <label class="campo-formulario"><span>Saldo mínimo para resgatar</span><input name="minToRedeem" type="number" min="0" step="0.01" value="${Number(regra.minToRedeem || 0).toFixed(2)}"></label>
+                        <label class="campo-formulario"><span>Desconto máximo sobre a venda (%)</span><input name="maxDiscountPercent" type="number" min="0" max="100" step="0.01" value="${Number(regra.maxDiscountPercent ?? 100).toFixed(2)}"></label>
+                        <label class="campo-formulario"><span>Validade dos créditos (dias)</span><input name="expiryDays" type="number" min="0" step="1" value="${Number(regra.expiryDays || 0)}"></label>
+                        <label class="confirmacao-operacao"><input name="earnOnFiado" type="checkbox" ${regra.earnOnFiado ? "checked" : ""}> Ganhar cashback em vendas fiado</label>
+                        <button class="botao-secundario" type="submit">Salvar regras</button>
+                    </form>
                     <h2>Ajuste manual</h2>
                     <form id="form-cashback" class="formulario-operacao">
                         <label class="campo-formulario"><span>Cliente *</span><select name="customerId" required>${dados.customers.map((cliente) => `<option value="${escapar(cliente.id)}">${escapar(cliente.name)} · ${moeda(cliente.cashback)}</option>`).join("")}</select></label>
@@ -184,12 +212,24 @@ window.TelaOperacoes = (() => {
                 <section class="painel-operacao">
                     <h2>Registrar compra</h2>
                     <form id="form-compra" class="formulario-operacao">
-                        <label class="campo-formulario"><span>Fornecedor</span><input name="supplier" maxlength="120"></label>
+                        <label class="campo-formulario"><span>Fornecedor</span><select name="supplierId">${dados.suppliers.map((fornecedor) => `<option value="${escapar(fornecedor.id)}">${escapar(fornecedor.name)}</option>`).join("")}<option value="">Fornecedor avulso</option></select></label>
+                        <label class="campo-formulario"><span>Nome do fornecedor avulso</span><input name="supplier" maxlength="120"></label>
                         <label class="campo-formulario"><span>Descrição do item *</span><input name="description" maxlength="160" required></label>
                         <label class="campo-formulario"><span>Quantidade *</span><input name="quantity" type="number" min="0.001" step="any" value="1" required></label>
                         <label class="campo-formulario"><span>Custo unitário *</span><input name="unitCost" type="number" min="0" step="0.01" required></label>
                         <label class="campo-formulario"><span>Pagamento</span><select name="paymentMethod"><option value="cash">Dinheiro</option><option value="pix">Pix</option><option value="credit">Cartão de crédito</option><option value="transfer">Transferência</option><option value="other">Outro</option></select></label>
+                        <label class="confirmacao-operacao"><input name="addToStock" type="checkbox"> Adicionar ao estoque</label>
+                        <label class="confirmacao-operacao"><input name="addToCash" type="checkbox" checked> Registrar saída no caixa</label>
                         <button class="botao-principal" type="submit">Registrar compra</button>
+                    </form>
+                    <hr>
+                    <h2>Cadastrar fornecedor</h2>
+                    <form id="form-fornecedor" class="formulario-operacao">
+                        <label class="campo-formulario"><span>Nome *</span><input name="name" maxlength="120" required></label>
+                        <label class="campo-formulario"><span>Telefone</span><input name="phone" maxlength="20"></label>
+                        <label class="campo-formulario"><span>Documento</span><input name="document" maxlength="30"></label>
+                        <label class="campo-formulario"><span>Observações</span><textarea name="notes" rows="2" maxlength="500"></textarea></label>
+                        <button class="botao-secundario" type="submit">Salvar fornecedor</button>
                     </form>
                 </section>
                 <section class="painel-operacao">
@@ -246,7 +286,17 @@ window.TelaOperacoes = (() => {
                         <button class="botao-secundario" type="button" data-exportar="purchases">Compras CSV</button>
                         <button class="botao-secundario" type="button" data-exportar="cashMovements">Caixa CSV</button>
                         <button class="botao-secundario" type="button" data-exportar="json">Backup operacional JSON</button>
+                        <button class="botao-secundario" type="button" data-exportar="xlsx">Planilha Excel completa</button>
                     </div>
+                </section>
+                <section class="painel-operacao">
+                    <h2>Importar dados operacionais</h2>
+                    <p>Importe um JSON exportado pelo sistema ou um CSV com cabeçalhos correspondentes aos campos.</p>
+                    <form id="form-importar-operacoes" class="formulario-operacao">
+                        <label class="campo-formulario"><span>Módulo</span><select name="target"><option value="customers">Clientes</option><option value="quotes">Orçamentos</option><option value="fiados">Fiado</option><option value="purchases">Compras</option><option value="suppliers">Fornecedores</option></select></label>
+                        <label class="campo-formulario"><span>Arquivo .json, .csv, .xlsx ou .xls</span><input name="file" type="file" accept=".json,.csv,.xlsx,.xls,text/csv,application/json" required></label>
+                        <button class="botao-principal" type="submit">Pré-visualizar e importar</button>
+                    </form>
                 </section>
             </div>`;
     }
@@ -322,17 +372,52 @@ window.TelaOperacoes = (() => {
             } catch (erro) { mensagem(erro.message, "erro"); }
         });
 
+        const formRegrasCashback = raiz.querySelector("#form-regras-cashback");
+        if (formRegrasCashback) formRegrasCashback.addEventListener("submit", async (evento) => {
+            evento.preventDefault();
+            const campos = new FormData(formRegrasCashback);
+            try {
+                await window.ServicoOperacional.salvarRegraCashback({
+                    enabled: campos.has("enabled"),
+                    minPurchaseToEarn: campos.get("minPurchaseToEarn"),
+                    percent: campos.get("percent"),
+                    minToRedeem: campos.get("minToRedeem"),
+                    maxDiscountPercent: campos.get("maxDiscountPercent"),
+                    expiryDays: campos.get("expiryDays"),
+                    earnOnFiado: campos.has("earnOnFiado")
+                });
+                mensagem("Regras de cashback salvas.", "sucesso");
+                await carregar();
+                renderizarAba();
+            } catch (erro) { mensagem(erro.message, "erro"); }
+        });
+
         const formCompra = raiz.querySelector("#form-compra");
         if (formCompra) formCompra.addEventListener("submit", async (evento) => {
             evento.preventDefault();
             const campos = Object.fromEntries(new FormData(formCompra));
             try {
+                const fornecedor = dados.suppliers.find((item) => item.id === campos.supplierId);
                 await window.ServicoOperacional.salvarCompra({
-                    supplier: campos.supplier,
+                    supplier: fornecedor ? fornecedor.name : campos.supplier,
                     paymentMethod: campos.paymentMethod,
+                    addToStock: campos.addToStock === "on",
+                    addToCash: campos.addToCash === "on",
                     items: [{ productId: "", description: campos.description, quantity: campos.quantity, unitCost: campos.unitCost }]
                 });
                 mensagem("Compra registrada.", "sucesso");
+                await carregar();
+                renderizarAba();
+            } catch (erro) { mensagem(erro.message, "erro"); }
+        });
+
+        const formFornecedor = raiz.querySelector("#form-fornecedor");
+        if (formFornecedor) formFornecedor.addEventListener("submit", async (evento) => {
+            evento.preventDefault();
+            const campos = Object.fromEntries(new FormData(formFornecedor));
+            try {
+                await window.ServicoOperacional.salvarFornecedor(campos);
+                mensagem("Fornecedor salvo.", "sucesso");
                 await carregar();
                 renderizarAba();
             } catch (erro) { mensagem(erro.message, "erro"); }
@@ -372,10 +457,146 @@ window.TelaOperacoes = (() => {
         raiz.querySelectorAll("[data-exportar]").forEach((botao) => {
             botao.addEventListener("click", () => exportar(botao.dataset.exportar));
         });
+
+        const formImportar = raiz.querySelector("#form-importar-operacoes");
+        if (formImportar) formImportar.addEventListener("submit", async (evento) => {
+            evento.preventDefault();
+            const campos = new FormData(formImportar);
+            const file = campos.get("file");
+            if (!file) return;
+            try {
+                const texto = await file.text();
+                let registros;
+                if (/\.(xlsx|xls)$/i.test(file.name)) {
+                    if (!window.XLSX) throw new Error("A biblioteca Excel não foi carregada neste dispositivo.");
+                    const workbook = window.XLSX.read(await file.arrayBuffer(), { type: "array" });
+                    const sheetName = workbook.SheetNames[0];
+                    registros = window.XLSX.utils.sheet_to_json(workbook.Sheets[sheetName], { defval: "" });
+                } else if (/\.json$/i.test(file.name)) {
+                    const parsed = JSON.parse(texto);
+                    registros = Array.isArray(parsed) ? parsed : parsed.data?.[campos.get("target")] || [];
+                } else {
+                    const lines = texto.replace(/^\uFEFF/, "").split(/\r?\n/).filter((line) => line.trim());
+                    if (lines.length < 2) throw new Error("O CSV não possui registros.");
+                    const separator = lines[0].includes(";") ? ";" : ",";
+                    const headers = lines[0].split(separator).map((header) => header.replace(/^"|"$/g, "").trim());
+                    registros = lines.slice(1).map((line) => {
+                        const values = line.match(/"([^"]*)"|([^;,\t]+)/g)?.map((value) => value.replace(/^"|"$/g, "").replace(/""/g, '"').trim()) || [];
+                        return Object.fromEntries(headers.map((header, index) => [header, values[index] || ""]));
+                    });
+                }
+                if (!Array.isArray(registros) || registros.length === 0) throw new Error("Nenhum registro válido encontrado.");
+                const confirmados = window.confirm(`Prévia: ${registros.length} registros encontrados. Deseja importar agora?`);
+                if (!confirmados) {
+                    mensagem("Importação cancelada.", "aviso");
+                    return;
+                }
+                let importados = 0;
+                for (const registro of registros) {
+                    const item = { ...registro, id: registro.id || window.BancoDados.gerarId() };
+                    await window.BancoDados.salvarRegistro(campos.get("target"), item);
+                    importados += 1;
+                }
+                mensagem(`${importados} registros importados.`, "sucesso");
+                await carregar();
+                renderizarAba();
+            } catch (erro) {
+                mensagem(erro.message || "Não foi possível importar o arquivo.", "erro");
+            }
+        });
+
+        raiz.querySelectorAll("[data-acao]").forEach((botao) => {
+            botao.addEventListener("click", async () => {
+                const acao = botao.dataset.acao;
+                const id = botao.dataset.id;
+                try {
+                    if (acao === "whatsapp-cliente") {
+                        const cliente = dados.customers.find((item) => item.id === id);
+                        if (cliente) window.open(`https://wa.me/55${cliente.phone}?text=${encodeURIComponent(`Olá ${cliente.name}!`)}`, "_blank");
+                    }
+                    if (acao === "ficha-cliente") {
+                        const cliente = dados.customers.find((item) => item.id === id);
+                        if (!cliente) return;
+                        const [vendas, fiados, orcamentos] = await Promise.all([
+                            window.BancoDados.listarTodos("sales"),
+                            window.BancoDados.listarTodos("fiados"),
+                            window.BancoDados.listarTodos("quotes")
+                        ]);
+                        const vendasCliente = vendas.filter((venda) => venda.customerId === id);
+                        const fiadosCliente = fiados.filter((fiado) => fiado.customerId === id);
+                        const orcamentosCliente = orcamentos.filter((orcamento) => orcamento.customerId === id);
+                        window.alert(
+                            `${cliente.name}\nTelefone: ${cliente.phone || "-"}\nCPF: ${cliente.cpf || "-"}\nCashback: ${moeda(cliente.cashback)}\n\n` +
+                            `Vendas: ${vendasCliente.length}\nFiado pendente: ${fiadosCliente.filter((fiado) => fiado.status !== "pago").length}\nOrçamentos: ${orcamentosCliente.length}`
+                        );
+                    }
+                    if (acao === "whatsapp-fiado") {
+                        const fiado = dados.fiados.find((item) => item.id === id);
+                        if (fiado) {
+                            const restante = fiado.total - fiado.paid;
+                            window.open(`https://wa.me/55${fiado.customerPhone}?text=${encodeURIComponent(`Olá ${fiado.customerName}! O restante da sua conta é ${moeda(restante)}.`)}`, "_blank");
+                        }
+                    }
+                    if (acao === "whatsapp-orcamento") {
+                        const orcamento = dados.quotes.find((item) => item.id === id);
+                        if (orcamento) {
+                            window.open(`https://wa.me/55${orcamento.customerPhone}?text=${encodeURIComponent(`Olá ${orcamento.customerName}! Seu orçamento ${orcamento.number} ficou em ${moeda(orcamento.total)}.`)}`, "_blank");
+                        }
+                    }
+                    if (acao === "excluir-cliente" && window.confirm("Excluir este cliente?")) {
+                        await window.ServicoOperacional.excluirRegistro("customers", id);
+                    }
+                    if (acao === "excluir-fiado" && window.confirm("Excluir esta conta fiado?")) {
+                        await window.ServicoOperacional.excluirRegistro("fiados", id);
+                    }
+                    if (acao === "excluir-orcamento" && window.confirm("Excluir este orçamento?")) {
+                        await window.ServicoOperacional.excluirRegistro("quotes", id);
+                    }
+                    if (acao === "converter-orcamento") {
+                        const orcamento = dados.quotes.find((item) => item.id === id);
+                        if (!orcamento) return;
+                        const funcionario = window.prompt("Vendedor responsável: Indiara, Pamela ou NegoDom", "Indiara");
+                        if (!["Indiara", "Pamela", "NegoDom"].includes(funcionario || "")) return;
+                        const pagamento = window.prompt("Forma de pagamento: cash, pix, debit, credit, transfer, fiado", "cash");
+                        if (!pagamento) return;
+                        let vencimento = "";
+                        if (pagamento === "fiado") {
+                            vencimento = window.prompt("Data de vencimento (AAAA-MM-DD)", new Date().toISOString().slice(0, 10)) || "";
+                        }
+                        await window.ServicoOperacional.converterOrcamentoEmVenda(id, {
+                            employee: funcionario,
+                            paymentMethod: pagamento,
+                            channel: "physical",
+                            dueDate: vencimento
+                        });
+                        mensagem("Orçamento convertido em venda.", "sucesso");
+                    }
+                    await carregar();
+                    renderizarAba();
+                } catch (erro) {
+                    mensagem(erro.message || "Não foi possível concluir a ação.", "erro");
+                }
+            });
+        });
     }
 
     function exportar(tipo) {
         let registros;
+        if (tipo === "xlsx") {
+            if (!window.XLSX) {
+                mensagem("A biblioteca Excel não foi carregada neste dispositivo.", "erro");
+                return;
+            }
+            const workbook = window.XLSX.utils.book_new();
+            ["customers", "quotes", "fiados", "purchases", "suppliers", "cashMovements"].forEach((nome) => {
+                const rows = dados[nome] || [];
+                const worksheet = window.XLSX.utils.json_to_sheet(rows);
+                window.XLSX.utils.book_append_sheet(workbook, worksheet, nome.slice(0, 31));
+            });
+            window.XLSX.writeFile(workbook, `operacoes-tellus-${new Date().toISOString().slice(0, 10)}.xlsx`);
+            mensagem("Planilha Excel exportada.", "sucesso");
+            return;
+        }
         if (tipo === "json") {
             registros = dados;
         } else {
@@ -415,10 +636,11 @@ window.TelaOperacoes = (() => {
     }
 
     async function carregar() {
-        const nomes = ["customers", "quotes", "fiados", "cashbackLedger", "purchases", "cashSessions", "cashMovements"];
+        const nomes = ["customers", "quotes", "fiados", "cashbackLedger", "purchases", "cashSessions", "cashMovements", "suppliers"];
         await Promise.all(nomes.map(async (nome) => {
             dados[nome] = await window.ServicoOperacional.listar(nome);
         }));
+        dados.cashbackSettings = await window.ServicoOperacional.obterRegraCashback();
     }
 
     async function montar(conteiner) {

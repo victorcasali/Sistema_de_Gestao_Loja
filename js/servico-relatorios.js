@@ -259,10 +259,12 @@ window.ServicoRelatorios = (() => {
         const hoje = new Date();
         const dataHoje = obterDataISO(hoje);
         const inicioMes = obterDataISO(new Date(hoje.getFullYear(), hoje.getMonth(), 1));
-        const [resumoMes, vendas, visaoEstoque] = await Promise.all([
+        const [resumoMes, vendas, visaoEstoque, fiados, orcamentos] = await Promise.all([
             window.ServicoFinanceiro.resumirPeriodo(inicioMes, dataHoje),
             window.BancoDados.listarTodos("sales"),
-            window.ServicoEstoque.obterVisaoGeral()
+            window.ServicoEstoque.obterVisaoGeral(),
+            window.BancoDados.listarTodos("fiados"),
+            window.BancoDados.listarTodos("quotes")
         ]);
         const vendasHoje = vendas
             .filter((venda) => (
@@ -274,6 +276,12 @@ window.ServicoRelatorios = (() => {
             (total, venda) => total + Math.round((Number(venda.total) || 0) * 100),
             0
         );
+
+        const fiadosPendentes = fiados.filter((fiado) => fiado.status !== "pago");
+        const totalFiado = fiadosPendentes.reduce((total, fiado) => (
+            total + Math.max(0, Number(fiado.total || 0) - Number(fiado.paid || 0))
+        ), 0);
+        const orcamentosPendentes = orcamentos.filter((orcamento) => orcamento.status !== "convertido");
 
         return {
             quantidadeVendasHoje: vendasHoje.length,
@@ -293,7 +301,11 @@ window.ServicoRelatorios = (() => {
             comprasMercadoriaMes: resumoMes.comprasMercadoria,
             lucroBrutoEstimado: resumoMes.lucroBrutoEstimado,
             custosIndisponiveis: resumoMes.custosIndisponiveis,
-            alertasEstoque: visaoEstoque.alerts
+            alertasEstoque: visaoEstoque.alerts,
+            totalFiadoPendente: totalFiado,
+            quantidadeFiadosPendentes: fiadosPendentes.length,
+            quantidadeOrcamentosPendentes: orcamentosPendentes.length,
+            orcamentosPendentes: orcamentosPendentes.slice(0, 5)
         };
     }
 

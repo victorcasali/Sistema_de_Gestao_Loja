@@ -1,5 +1,8 @@
 window.TelaPainel = (() => {
+    const alertasPorPagina = 5;
     let raiz;
+    let paginaAlertas = 1;
+    let currentAlerts = [];
 
     function escaparHTML(valor) {
         const elemento = document.createElement("span");
@@ -37,6 +40,8 @@ window.TelaPainel = (() => {
 
     function exibirAlertasEstoque(alertas) {
         const lista = raiz.querySelector("#lista-alertas-painel");
+        const quantidadePaginas = Math.max(1, Math.ceil(alertas.length / alertasPorPagina));
+        paginaAlertas = Math.min(paginaAlertas, quantidadePaginas);
         raiz.querySelector("#contagem-alertas-painel").textContent = `${alertas.length} ${alertas.length === 1 ? "item" : "itens"}`;
 
         if (alertas.length === 0) {
@@ -49,13 +54,27 @@ window.TelaPainel = (() => {
             return;
         }
 
+        const inicio = (paginaAlertas - 1) * alertasPorPagina;
+        const alertasVisiveis = alertas.slice(inicio, inicio + alertasPorPagina);
         lista.className = "lista-alertas-painel";
-        lista.innerHTML = alertas.map((item) => `
+        lista.innerHTML = alertasVisiveis.map((item) => `
             <div class="item-alerta-painel">
                 <span class="icone-alerta-painel" aria-hidden="true">!</span>
                 <span><strong>${escaparHTML(item.productName)} — ${escaparHTML(item.variationName)}</strong><small>${item.belowMinimum ? "Abaixo do mínimo" : "No mínimo"} · ${Number(item.stock)} ${escaparHTML(item.unit)} disponíveis; mínimo ${Number(item.minimumStock)} ${escaparHTML(item.unit)}</small></span>
             </div>
         `).join("");
+        if (quantidadePaginas > 1) {
+            lista.insertAdjacentHTML("beforeend", `
+                <nav class="paginacao-lista paginacao-alertas-painel" aria-label="Paginação dos alertas">
+                    <span>${inicio + 1}–${Math.min(inicio + alertasPorPagina, alertas.length)} de ${alertas.length}</span>
+                    <div>
+                        <button class="botao-secundario" type="button" data-dashboard-alert-page="-1" ${paginaAlertas <= 1 ? "disabled" : ""}>Anterior</button>
+                        <span>Página ${paginaAlertas} de ${quantidadePaginas}</span>
+                        <button class="botao-secundario" type="button" data-dashboard-alert-page="1" ${paginaAlertas >= quantidadePaginas ? "disabled" : ""}>Próxima</button>
+                    </div>
+                </nav>
+            `);
+        }
     }
 
     function exibirIndicadores(dados) {
@@ -76,6 +95,13 @@ window.TelaPainel = (() => {
             detalheLucro.textContent = "Faturamento menos custo das unidades vendidas.";
         }
 
+        raiz.querySelector("#valor-fiado-pendente").textContent = formatarMoeda(dados.totalFiadoPendente);
+        raiz.querySelector("#detalhe-fiado-pendente").textContent = `${dados.quantidadeFiadosPendentes} ${dados.quantidadeFiadosPendentes === 1 ? "conta pendente" : "contas pendentes"}.`;
+        raiz.querySelector("#valor-orcamentos-pendentes").textContent = String(dados.quantidadeOrcamentosPendentes);
+        raiz.querySelector("#detalhe-orcamentos-pendentes").textContent = dados.quantidadeOrcamentosPendentes === 1
+            ? "1 proposta aguardando conversão."
+            : "Propostas aguardando conversão.";
+
         exibirVendasHoje(dados);
         exibirAlertasEstoque(dados.alertasEstoque);
     }
@@ -86,7 +112,9 @@ window.TelaPainel = (() => {
             "#valor-vendas-hoje",
             "#valor-faturamento-mes",
             "#valor-despesas-mes",
-            "#valor-lucro-bruto-mes"
+            "#valor-lucro-bruto-mes",
+            "#valor-fiado-pendente",
+            "#valor-orcamentos-pendentes"
         ].forEach((seletor) => {
             raiz.querySelector(seletor).textContent = "Indisponível";
         });
@@ -101,9 +129,20 @@ window.TelaPainel = (() => {
 
     async function montar(conteiner) {
         raiz = conteiner;
+        paginaAlertas = 1;
+        raiz.addEventListener("click", (event) => {
+            const pageButton = event.target.closest("[data-dashboard-alert-page]");
+            if (pageButton && !pageButton.disabled) {
+                paginaAlertas += Number(pageButton.dataset.dashboardAlertPage);
+                exibirAlertasEstoque(currentAlerts);
+                return;
+            }
+
+        });
         try {
             const dados = await window.ServicoRelatorios.obterIndicadoresPainel();
             if (raiz && raiz.isConnected) {
+                currentAlerts = dados.alertasEstoque;
                 exibirIndicadores(dados);
             }
         } catch (erro) {
@@ -115,6 +154,8 @@ window.TelaPainel = (() => {
 
     function desmontar() {
         raiz = undefined;
+        currentAlerts = [];
+        paginaAlertas = 1;
     }
 
     return { montar, desmontar };

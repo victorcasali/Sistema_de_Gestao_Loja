@@ -1,6 +1,6 @@
 window.BancoDados = (() => {
     const NOME_BANCO_DADOS = "raiz-loja";
-    const VERSAO_BANCO_DADOS = 2;
+    const VERSAO_BANCO_DADOS = 3;
     const NOMES_ARMAZENAMENTOS = [
         "products",
         "variations",
@@ -14,7 +14,9 @@ window.BancoDados = (() => {
         "cashbackLedger",
         "purchases",
         "cashSessions",
-        "cashMovements"
+        "cashMovements",
+        "cashbackSettings",
+        "suppliers"
     ];
 
     let bancoDados;
@@ -167,6 +169,19 @@ window.BancoDados = (() => {
                             ["sessionId", "sessionId", { unique: false }],
                             ["createdAt", "createdAt", { unique: false }],
                             ["direction", "direction", { unique: false }]
+                        ]
+                    },
+                    {
+                        name: "cashbackSettings",
+                        options: { keyPath: "id" },
+                        indexes: []
+                    },
+                    {
+                        name: "suppliers",
+                        options: { keyPath: "id" },
+                        indexes: [
+                            ["name", "name", { unique: false }],
+                            ["phone", "phone", { unique: false }]
                         ]
                     }
                 ];
@@ -677,6 +692,30 @@ window.BancoDados = (() => {
             const quantity = Number(item.quantity);
             const unitPrice = Number(item.unitPrice);
             const total = Number(item.total);
+            if (item.isMisc) {
+                if (!String(item.name || "").trim()) {
+                    throw new Error("Cada item avulso precisa ter uma descrição.");
+                }
+                if (!Number.isFinite(quantity) || quantity <= 0 || !Number.isFinite(unitPrice) || unitPrice < 0) {
+                    throw new Error("Cada item avulso precisa ter quantidade e preço válidos.");
+                }
+                const lineTotalCents = Math.round(quantity * unitPrice * 100);
+                if (!Number.isSafeInteger(lineTotalCents) || Math.round(total * 100) !== lineTotalCents) {
+                    throw new Error("O subtotal do item avulso não corresponde à quantidade e ao preço.");
+                }
+                subtotalCents += lineTotalCents;
+                return {
+                    id: item.id || gerarId(),
+                    saleId: sale.id,
+                    isMisc: true,
+                    name: String(item.name).trim(),
+                    productId: "",
+                    variationId: "",
+                    quantity,
+                    unitPrice,
+                    total: lineTotalCents / 100
+                };
+            }
             if (
                 !item.productId
                 || !item.variationId
@@ -731,6 +770,7 @@ window.BancoDados = (() => {
 
         const productByVariation = new Map();
         saleItems.forEach((item) => {
+            if (item.isMisc) return;
             const productId = productByVariation.get(item.variationId);
             if (productId && productId !== item.productId) {
                 throw new Error("A variação da venda não pertence ao produto selecionado.");
@@ -749,6 +789,10 @@ window.BancoDados = (() => {
                 const groupedItems = new Map();
 
                 saleItems.forEach((item) => {
+                    if (item.isMisc) {
+                        saleItemStore.add(item).onerror = (event) => captureError(event.target.error);
+                        return;
+                    }
                     const group = groupedItems.get(item.variationId) || {
                         productId: item.productId,
                         quantity: 0,
@@ -762,6 +806,12 @@ window.BancoDados = (() => {
                 const variations = new Map();
                 let pending = groupedItems.size;
                 let failed = false;
+
+                if (pending === 0) {
+                    const savedSale = { ...sale, ...calculatedTotals, date };
+                    saleStore.add(savedSale).onerror = (event) => captureError(event.target.error);
+                    setResult({ sale: savedSale, items: saleItems });
+                }
 
                 groupedItems.forEach((group, variationId) => {
                     const request = variationStore.get(variationId);

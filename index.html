@@ -12,6 +12,8 @@
     <link rel="apple-touch-icon" href="assets/img/tellus-sistema-icon.png">
     <link rel="manifest" href="manifest.webmanifest">
     <link rel="stylesheet" href="css/style.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" defer></script>
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" defer></script>
     <script src="js/banco-de-dados.js" defer></script>
     <script src="js/servico-produtos.js" defer></script>
     <script src="js/servico-estoque.js" defer></script>
@@ -162,6 +164,16 @@
                         <div class="topo-indicador"><span class="rotulo-indicador">Lucro bruto estimado</span><span class="icone-indicador icone-indicador-areia" aria-hidden="true">◇</span></div>
                         <strong class="valor-indicador" id="valor-lucro-bruto-mes">Carregando…</strong>
                         <span class="nota-indicador" id="detalhe-lucro-bruto-mes">Faturamento menos custo dos produtos vendidos.</span>
+                    </article>
+                    <article class="cartao-indicador">
+                        <div class="topo-indicador"><span class="rotulo-indicador">Fiado pendente</span><span class="icone-indicador icone-indicador-telha" aria-hidden="true">!</span></div>
+                        <strong class="valor-indicador" id="valor-fiado-pendente">Carregando…</strong>
+                        <span class="nota-indicador" id="detalhe-fiado-pendente">Contas a receber.</span>
+                    </article>
+                    <article class="cartao-indicador">
+                        <div class="topo-indicador"><span class="rotulo-indicador">Orçamentos pendentes</span><span class="icone-indicador icone-indicador-dourado" aria-hidden="true">◇</span></div>
+                        <strong class="valor-indicador" id="valor-orcamentos-pendentes">Carregando…</strong>
+                        <span class="nota-indicador" id="detalhe-orcamentos-pendentes">Propostas ainda não convertidas.</span>
                     </article>
                 </section>
 

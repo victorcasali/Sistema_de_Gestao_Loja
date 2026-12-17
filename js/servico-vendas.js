@@ -36,6 +36,9 @@ window.ServicoVendas = (() => {
     }
 
     async function criarVenda(input) {
+        if (input.paymentMethod === "fiado" && !String(input.customerId || "").trim()) {
+            throw new Error("Selecione um cliente cadastrado para vender no fiado.");
+        }
         if (!funcionarios.has(input.employee)) {
             throw new Error("Selecione o vendedor responsável pela venda.");
         }
@@ -66,6 +69,24 @@ window.ServicoVendas = (() => {
         const quantitiesByVariation = new Map();
         let subtotalCents = 0;
         const items = input.items.map((item) => {
+            if (item.isMisc) {
+                const quantity = valorNumerico(item.quantity, "a quantidade", false);
+                const unitPrice = valorNumerico(item.unitPrice, "o preço unitário", true);
+                const name = String(item.name || "").trim();
+                if (!name) throw new Error("Informe a descrição do item avulso.");
+                const lineTotalCents = paraCentavos(quantity * unitPrice, "O subtotal do item");
+                subtotalCents += lineTotalCents;
+                if (!Number.isSafeInteger(subtotalCents)) throw new Error("O subtotal da venda ultrapassa o limite permitido.");
+                return {
+                    isMisc: true,
+                    name,
+                    productId: "",
+                    variationId: "",
+                    quantity,
+                    unitPrice,
+                    total: lineTotalCents / 100
+                };
+            }
             const product = productsById.get(item.productId);
             const variation = product && product.variations.find((candidate) => (
                 candidate.id === item.variationId
@@ -109,6 +130,7 @@ window.ServicoVendas = (() => {
             id: window.BancoDados.gerarId(),
             date: new Date().toISOString(),
             customer: String(input.customer || "").trim(),
+            customerId: String(input.customerId || "").trim(),
             employee: input.employee,
             paymentMethod: input.paymentMethod,
             channel,
@@ -116,10 +138,104 @@ window.ServicoVendas = (() => {
             discountPercent,
             discountAmount: discountCents / 100,
             total: (subtotalCents - discountCents) / 100,
+            installments: Math.max(1, Number(input.installments) || 1),
+            cashbackUsed: 0,
+            cashbackEarned: 0,
             status: "completed"
         };
+        const result = await window.BancoDados.salvarVendaComEstoque(sale, items);
+        const customerId = String(input.customerId || "").trim();
+        if (customerId) {
+            const customers = await window.BancoDados.listarTodos("customers");
+            const customer = customers.find((candidate) => candidate.id === customerId);
+            if (customer) {
+                const regrasLista = await window.BancoDados.listarTodos("cashbackSettings");
+                const regra = regrasLista.find((candidate) => candidate.id === "regras-cashback") || null;
+                let cashbackUsed = 0;
+                if (Number(input.cashbackUsed) > 0 && regra) {
+                    const maxByPercent = sale.total * Number(regra.maxDiscountPercent || 100) / 100;
+                    cashbackUsed = Math.min(
+                        Number(input.cashbackUsed),
+                        Number(customer.cashback || 0),
+                        maxByPercent
+                    );
+                    if (cashbackUsed > 0) {
+                        sale.cashbackUsed = cashbackUsed;
+                        customer.cashback = Number(Math.max(0, Number(customer.cashback || 0) - cashbackUsed).toFixed(2));
+                        await window.BancoDados.salvarRegistro("cashbackLedger", {
+                            id: window.BancoDados.gerarId(),
+                            customerId: customer.id,
+                            customerName: customer.name,
+                            type: "resgate",
+                            amount: cashbackUsed,
+                            note: `Venda ${sale.id}`,
+                            createdAt: sale.date
+                        });
+                    }
+                }
+                let cashbackEarned = 0;
+                if (regra && regra.enabled && sale.total >= Number(regra.minPurchaseToEarn || 0)) {
+                    if (input.paymentMethod !== "fiado" || regra.earnOnFiado) {
+                        cashbackEarned = Number((sale.total * Number(regra.percent || 0) / 100).toFixed(2));
+                        sale.cashbackEarned = cashbackEarned;
+                        if (cashbackEarned > 0) {
+                            customer.cashback = Number((Number(customer.cashback || 0) + cashbackEarned).toFixed(2));
+                            await window.BancoDados.salvarRegistro("cashbackLedger", {
+                                id: window.BancoDados.gerarId(),
+                                customerId: customer.id,
+                                customerName: customer.name,
+                                type: "ganho",
+                                amount: cashbackEarned,
+                                note: `Venda ${sale.id}`,
+                                createdAt: sale.date
+                            });
+                        }
+                    }
+                }
+                sale.total = Number(Math.max(0, sale.total - cashbackUsed).toFixed(2));
+                await window.BancoDados.salvarRegistro("customers", customer);
+                await window.BancoDados.salvarRegistro("sales", sale);
+            }
+        }
 
-        return window.BancoDados.salvarVendaComEstoque(sale, items);
+        if (input.paymentMethod === "fiado") {
+            if (!customerId) {
+                throw new Error("Selecione um cliente cadastrado para vender no fiado.");
+            }
+            const customers = await window.BancoDados.listarTodos("customers");
+            const customer = customers.find((candidate) => candidate.id === customerId);
+            await window.BancoDados.salvarRegistro("fiados", {
+                id: window.BancoDados.gerarId(),
+                saleId: sale.id,
+                saleNumber: sale.id,
+                customerId,
+                customerName: String(input.customer || "").trim(),
+                customerPhone: customer ? customer.phone : "",
+                description: `Venda ${sale.id}`,
+                total: sale.total,
+                paid: 0,
+                dueDate: String(input.dueDate || ""),
+                status: "pendente",
+                payments: [],
+                createdAt: sale.date,
+                updatedAt: sale.date
+            });
+        } else {
+            const sessions = await window.BancoDados.listarTodos("cashSessions");
+            const session = sessions.find((candidate) => !candidate.closedAt);
+            await window.BancoDados.salvarRegistro("cashMovements", {
+                id: window.BancoDados.gerarId(),
+                sessionId: session ? session.id : "",
+                type: "venda",
+                direction: "entrada",
+                amount: sale.total,
+                method: input.paymentMethod,
+                note: `Venda ${sale.id}`,
+                createdAt: sale.date
+            });
+        }
+
+        return { ...result, sale };
     }
 
     async function listarVendas() {
@@ -139,9 +255,9 @@ window.ServicoVendas = (() => {
             ));
             items.push({
                 ...item,
-                productName: product ? product.name : "Produto não encontrado",
-                variationName: variation ? variation.name : "Variação não encontrada",
-                unit: variation ? variation.unit : ""
+                productName: item.isMisc ? item.name : (product ? product.name : "Produto não encontrado"),
+                variationName: item.isMisc ? "Item avulso" : (variation ? variation.name : "Variação não encontrada"),
+                unit: item.isMisc ? "un" : (variation ? variation.unit : "")
             });
             itemsBySale.set(item.saleId, items);
         });

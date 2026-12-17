@@ -96,15 +96,150 @@ window.ServicoOperacional = (() => {
             createdAt: new Date().toISOString()
         };
         await window.BancoDados.salvarRegistro("purchases", compra);
-
         if (dados.addToStock) {
             for (const item of itens) {
                 if (!item.productId) continue;
                 const produto = await window.BancoDados.obterProduto(item.productId);
                 if (!produto) continue;
+                const variation = (produto.variations || []).find((candidate) => candidate.id === dados.variationIds[item.productId]);
+                if (!variation) continue;
+                await window.BancoDados.registrarMovimentacaoEstoque({
+                    productId: produto.id,
+                    variationId: variation.id,
+                    type: "entry",
+                    quantity: item.quantity,
+                    reason: `Compra ${compra.id} - ${compra.supplier || "Fornecedor"}`
+                });
             }
         }
+        if (dados.addToCash) {
+            await registrarMovimentoCaixa({
+                type: "compra",
+                direction: "saida",
+                amount: compra.total,
+                method: dados.paymentMethod || "other",
+                note: `Compra: ${compra.supplier || "Fornecedor"}`
+            });
+        }
         return compra;
+    }
+
+    async function salvarRegraCashback(dados) {
+        const regra = {
+            id: "regras-cashback",
+            enabled: Boolean(dados.enabled),
+            minPurchaseToEarn: numero(dados.minPurchaseToEarn),
+            percent: Math.min(100, Math.max(0, numero(dados.percent))),
+            minToRedeem: numero(dados.minToRedeem),
+            maxDiscountPercent: Math.min(100, Math.max(0, numero(dados.maxDiscountPercent))),
+            expiryDays: Math.max(0, Math.floor(numero(dados.expiryDays))),
+            earnOnFiado: Boolean(dados.earnOnFiado),
+            updatedAt: new Date().toISOString()
+        };
+        await window.BancoDados.salvarRegistro("cashbackSettings", regra);
+        return regra;
+    }
+
+    async function obterRegraCashback() {
+        const regras = await listar("cashbackSettings");
+        return regras.find((regra) => regra.id === "regras-cashback") || {
+            id: "regras-cashback",
+            enabled: false,
+            minPurchaseToEarn: 0,
+            percent: 0,
+            minToRedeem: 0,
+            maxDiscountPercent: 100,
+            expiryDays: 0,
+            earnOnFiado: false
+        };
+    }
+
+    async function salvarFornecedor(dados) {
+        const nome = limparTexto(dados.name);
+        if (!nome) throw new Error("Informe o nome do fornecedor.");
+        const fornecedor = {
+            id: dados.id || gerarId("for"),
+            name: nome,
+            phone: limparTexto(dados.phone).replace(/\D/g, ""),
+            document: limparTexto(dados.document),
+            notes: limparTexto(dados.notes),
+            createdAt: dados.createdAt || new Date().toISOString(),
+            updatedAt: new Date().toISOString()
+        };
+        await window.BancoDados.salvarRegistro("suppliers", fornecedor);
+        return fornecedor;
+    }
+
+    async function excluirRegistro(nomeArmazenamento, id) {
+        await window.BancoDados.excluirRegistro(nomeArmazenamento, id);
+    }
+
+    async function converterOrcamentoEmVenda(orcamentoId, dados) {
+        const orcamento = (await listar("quotes")).find((registro) => registro.id === orcamentoId);
+        if (!orcamento) throw new Error("Orçamento não encontrado.");
+        if (orcamento.status === "convertido") throw new Error("Este orçamento já foi convertido.");
+        if (!Array.isArray(orcamento.items) || orcamento.items.length === 0) {
+            throw new Error("O orçamento não possui itens.");
+        }
+
+        const saleItems = [];
+        for (const item of orcamento.items) {
+            if (item.productId && item.variationId) {
+                saleItems.push({
+                    productId: item.productId,
+                    variationId: item.variationId,
+                    quantity: item.quantity,
+                    unitPrice: item.unitPrice
+                });
+            } else {
+                saleItems.push({
+                    isMisc: true,
+                    name: item.name,
+                    productId: "",
+                    variationId: "",
+                    quantity: item.quantity,
+                    unitPrice: item.unitPrice
+                });
+            }
+        }
+        const sale = {
+            id: window.BancoDados.gerarId(),
+            date: new Date().toISOString(),
+            customer: orcamento.customerName,
+            customerId: orcamento.customerId || "",
+            employee: dados.employee,
+            paymentMethod: dados.paymentMethod,
+            channel: dados.channel || "physical",
+            discountPercent: orcamento.subtotal ? Number((orcamento.discount / orcamento.subtotal * 100).toFixed(2)) : 0,
+            installments: Math.max(1, Number(dados.installments) || 1),
+            status: "completed",
+            quoteId: orcamento.id
+        };
+        const result = await window.BancoDados.salvarVendaComEstoque(sale, saleItems);
+
+        if (dados.paymentMethod === "fiado") {
+            if (!orcamento.customerId) throw new Error("Vincule um cliente para criar uma conta fiado.");
+            await criarFiado({
+                customerId: orcamento.customerId,
+                description: `Venda convertida do orçamento ${orcamento.number}`,
+                total: orcamento.total,
+                dueDate: dados.dueDate
+            });
+        } else {
+            await registrarMovimentoCaixa({
+                type: "venda",
+                direction: "entrada",
+                amount: orcamento.total,
+                method: dados.paymentMethod,
+                note: `Venda do orçamento ${orcamento.number}`
+            });
+        }
+
+        orcamento.status = "convertido";
+        orcamento.convertedSaleId = sale.id;
+        orcamento.updatedAt = new Date().toISOString();
+        await window.BancoDados.salvarRegistro("quotes", orcamento);
+        return result;
     }
 
     async function registrarRecebimentoFiado(fiadoId, valor, metodo) {
@@ -247,6 +382,11 @@ window.ServicoOperacional = (() => {
         criarFiado,
         registrarMovimentoCaixa,
         abrirCaixa,
-        fecharCaixa
+        fecharCaixa,
+        salvarRegraCashback,
+        obterRegraCashback,
+        salvarFornecedor,
+        excluirRegistro,
+        converterOrcamentoEmVenda
     };
 })();
