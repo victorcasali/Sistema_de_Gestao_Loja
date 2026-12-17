@@ -852,6 +852,12 @@ window.BancoDados = (() => {
                             });
 
                             saleItems.forEach((item) => {
+                                if (item.isMisc) {
+                                    saleItemStore.add(item).onerror = (event) => {
+                                        captureError(event.target.error);
+                                    };
+                                    return;
+                                }
                                 const savedItem = {
                                     ...item,
                                     unitCost: Number(variations.get(item.variationId).cost)

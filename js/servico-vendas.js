@@ -1,5 +1,5 @@
 window.ServicoVendas = (() => {
-    const formasPagamento = new Set(["cash", "pix", "debit", "credit", "transfer", "other"]);
+    const formasPagamento = new Set(["cash", "pix", "debit", "credit", "transfer", "other", "fiado"]);
     const canaisVenda = new Set(["physical", "whatsapp", "instagram", "barracao"]);
     const funcionarios = new Set(["Indiara", "Pamela", "NegoDom"]);
 
