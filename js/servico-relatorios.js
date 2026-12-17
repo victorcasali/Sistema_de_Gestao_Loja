@@ -208,8 +208,8 @@ window.ServicoRelatorios = (() => {
                         const variacao = variacoesPorId.get(item.variationId);
                         return {
                             ...item,
-                            nomeProduto: produto ? produto.name : "Produto não encontrado",
-                            nomeVariacao: variacao ? variacao.name : "Variação não encontrada"
+                            nomeProduto: item.isMisc ? (item.name || "Item avulso") : (produto ? produto.name : "Produto não encontrado"),
+                            nomeVariacao: item.isMisc ? "Item avulso" : (variacao ? variacao.name : "Variação não encontrada")
                         };
                     })
             })),

@@ -29,6 +29,8 @@ window.TelaVendas = (() => {
     let historySortColumn;
     let historySortDirection = "asc";
     let timerRetorno;
+    let customerCatalog = [];
+    const rascunhoKey = "tellus-sistema-venda-em-andamento";
 
     function escaparHTML(value) {
         const element = document.createElement("span");
@@ -104,10 +106,9 @@ window.TelaVendas = (() => {
                         <div class="grade-metadados-venda">
                             <label class="campo-formulario">
                                 <span>Cliente <small>(opcional)</small></span>
-                                <select name="customerId" id="sale-customer-id">
-                                    <option value="">Venda avulsa</option>
-                                </select>
-                                <input name="customer" id="sale-customer-name" type="text" maxlength="120" placeholder="Nome do cliente" hidden>
+                                <input name="customer" id="sale-customer-name" type="search" maxlength="120" placeholder="Digite o nome ou telefone" list="sale-customer-options" autocomplete="off">
+                                <datalist id="sale-customer-options"></datalist>
+                                <input name="customerId" id="sale-customer-id" type="hidden" value="">
                             </label>
                             <label class="campo-formulario">
                                 <span>Forma de pagamento <b aria-hidden="true">*</b></span>
@@ -542,7 +543,7 @@ window.TelaVendas = (() => {
                 <td class="celula-situacao-venda">
                     ${sale.status === "cancelled"
                         ? `<span class="selo-venda-cancelada">Cancelada</span><small>${escaparHTML(sale.cancelledAt ? new Date(sale.cancelledAt).toLocaleString("pt-BR") : "")} · ${escaparHTML(sale.cancellationReason || "Motivo não informado")}</small>`
-                        : `<span class="selo-venda-concluida">Concluída</span><button class="acao-textual" type="button" data-action="print-sale" data-sale-id="${escaparHTML(sale.id)}">Comprovante</button><button class="acao-textual" type="button" data-action="whatsapp-sale" data-sale-id="${escaparHTML(sale.id)}">WhatsApp</button><button class="acao-textual acao-textual-perigo botao-cancelar-venda" type="button" data-action="cancel-sale" data-sale-id="${escaparHTML(sale.id)}">Cancelar venda</button>`}
+                        : `<span class="selo-venda-concluida">Concluída</span><div class="acoes-situacao-venda"><button class="botao-acao-venda" type="button" data-action="print-sale" data-sale-id="${escaparHTML(sale.id)}">Comprovante</button><button class="botao-acao-venda" type="button" data-action="whatsapp-sale" data-sale-id="${escaparHTML(sale.id)}">WhatsApp</button><button class="botao-acao-venda botao-acao-venda-perigo" type="button" data-action="cancel-sale" data-sale-id="${escaparHTML(sale.id)}">Cancelar</button></div>`}
                 </td>
             </tr>
         `);
@@ -714,9 +715,7 @@ window.TelaVendas = (() => {
             unitPrice: item.unitPrice
         }));
         const input = {
-            customer: form.elements.customerId.value
-                ? form.elements.customerId.selectedOptions[0].textContent
-                : form.elements.customer.value,
+            customer: form.elements.customer.value,
             customerId: form.elements.customerId.value,
             employee: form.elements.employee.value,
             paymentMethod: form.elements.paymentMethod.value,
@@ -754,11 +753,14 @@ window.TelaVendas = (() => {
 
         form.reset();
         root.querySelector("#sale-item-form").reset();
+        root.querySelector("#sale-misc-form").reset();
+        root.querySelector("#sale-customer-id").value = "";
         saleItems = [];
         saleItemsPage = 1;
         nextSaleItemId = 0;
         redefinirEditorItem();
         exibirItensVenda();
+        sessionStorage.removeItem(rascunhoKey);
         currentPage = 1;
         const catalogUpdated = await atualizarCatalogo();
         const historyUpdated = await atualizarVendas();
@@ -896,16 +898,22 @@ window.TelaVendas = (() => {
             } else if (event.target.name === "paymentMethod") {
                 const campoFiado = root.querySelector("#sale-fiado-due-field");
                 if (campoFiado) campoFiado.hidden = event.target.value !== "fiado";
-            } else if (event.target.name === "customerId") {
-                const nameInput = root.querySelector("#sale-customer-name");
-                if (nameInput) {
-                    nameInput.value = event.target.value
-                        ? event.target.selectedOptions[0].textContent
-                        : "";
-                }
+            } else if (event.target.id === "sale-customer-name") {
+                const customer = customerCatalog.find((candidate) => (
+                    candidate.name.localeCompare(event.target.value, "pt-BR", { sensitivity: "base" }) === 0
+                ));
+                root.querySelector("#sale-customer-id").value = customer ? customer.id : "";
             }
+            salvarRascunho();
         });
         root.addEventListener("input", (event) => {
+            if (event.target.id === "sale-customer-name") {
+                const value = event.target.value.trim();
+                const customer = customerCatalog.find((candidate) => (
+                    candidate.name.localeCompare(value, "pt-BR", { sensitivity: "base" }) === 0
+                ));
+                root.querySelector("#sale-customer-id").value = customer ? customer.id : "";
+            }
             if (event.target.id === "sale-product-search") {
                 selecionarProdutoPeloTexto();
             } else if (event.target.dataset.tableFilter === "sales-history") {
@@ -915,6 +923,7 @@ window.TelaVendas = (() => {
             } else if (event.target.id === "sale-discount-percent") {
                 atualizarResumo();
             }
+            salvarRascunho();
         });
         root.addEventListener("keydown", (event) => {
             const option = event.target.closest("[data-product-option]");
@@ -959,6 +968,71 @@ window.TelaVendas = (() => {
         });
     }
 
+    function salvarRascunho() {
+        if (!root || !root.isConnected) {
+            return;
+        }
+        const form = root.querySelector("#sale-form");
+        if (!form) {
+            return;
+        }
+        const draft = {
+            customer: form.elements.customer.value,
+            customerId: form.elements.customerId.value,
+            paymentMethod: form.elements.paymentMethod.value,
+            channel: form.elements.channel.value,
+            installments: form.elements.installments.value,
+            cashbackUsed: form.elements.cashbackUsed.value,
+            dueDate: form.elements.dueDate.value,
+            discountPercent: form.elements.discountPercent.value,
+            employee: form.elements.employee.value,
+            saleItems,
+            selectedProductId,
+            saleProductSearch: root.querySelector("#sale-product-search").value,
+            saleVariation: root.querySelector("#sale-variation").value,
+            saleQuantity: root.querySelector("#sale-quantity").value,
+            saleUnitPrice: root.querySelector("#sale-unit-price").value
+        };
+        try {
+            sessionStorage.setItem(rascunhoKey, JSON.stringify(draft));
+        } catch {
+            // O rascunho continua disponível enquanto a tela estiver aberta.
+        }
+    }
+
+    function restaurarRascunho() {
+        let draft;
+        try {
+            draft = JSON.parse(sessionStorage.getItem(rascunhoKey) || "null");
+        } catch {
+            draft = null;
+        }
+        if (!draft) {
+            return;
+        }
+        const form = root.querySelector("#sale-form");
+        form.elements.customer.value = draft.customer || "";
+        form.elements.customerId.value = draft.customerId || "";
+        form.elements.paymentMethod.value = draft.paymentMethod || "";
+        form.elements.channel.value = draft.channel || "";
+        form.elements.installments.value = draft.installments || "1";
+        form.elements.cashbackUsed.value = draft.cashbackUsed || "0";
+        form.elements.dueDate.value = draft.dueDate || "";
+        form.elements.discountPercent.value = draft.discountPercent || "0";
+        const employee = form.querySelector(`input[name="employee"][value="${draft.employee || ""}"]`);
+        if (employee) employee.checked = true;
+        saleItems = Array.isArray(draft.saleItems) ? draft.saleItems : [];
+        selectedProductId = draft.selectedProductId || "";
+        nextSaleItemId = saleItems.reduce((max, item) => Math.max(max, Number(item.id) || 0), 0);
+        root.querySelector("#sale-product-search").value = draft.saleProductSearch || "";
+        root.querySelector("#sale-quantity").value = draft.saleQuantity || "";
+        root.querySelector("#sale-unit-price").value = draft.saleUnitPrice || "";
+        const campoFiado = root.querySelector("#sale-fiado-due-field");
+        if (campoFiado) campoFiado.hidden = draft.paymentMethod !== "fiado";
+        exibirItensVenda();
+        atualizarResumo();
+    }
+
     async function montar(container) {
         desmontar();
         root = container;
@@ -967,13 +1041,16 @@ window.TelaVendas = (() => {
 
         try {
             const customers = await window.BancoDados.listarTodos("customers");
-            const customerSelect = root.querySelector("#sale-customer-id");
-            if (customerSelect) {
-                customerSelect.insertAdjacentHTML("beforeend", customers
-                    .sort((a, b) => a.name.localeCompare(b.name, "pt-BR"))
-                    .map((customer) => `<option value="${escaparHTML(customer.id)}">${escaparHTML(customer.name)}${customer.phone ? ` · ${escaparHTML(customer.phone)}` : ""}</option>`)
-                    .join(""));
+            customerCatalog = customers
+                .slice()
+                .sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
+            const datalist = root.querySelector("#sale-customer-options");
+            if (datalist) {
+                datalist.innerHTML = customerCatalog
+                    .map((customer) => `<option value="${escaparHTML(customer.name)}">${escaparHTML(customer.phone || "")}</option>`)
+                    .join("");
             }
+            restaurarRascunho();
             await atualizarCatalogo();
             await atualizarVendas();
         } catch (error) {
@@ -986,6 +1063,9 @@ window.TelaVendas = (() => {
     }
 
     function desmontar() {
+        if (root) {
+            salvarRascunho();
+        }
         window.clearTimeout(timerRetorno);
         timerRetorno = undefined;
         root = undefined;

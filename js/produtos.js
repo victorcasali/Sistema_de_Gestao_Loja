@@ -1,4 +1,5 @@
 window.TelaProdutos = (() => {
+    const pageSize = 20;
     const unidades = [
         ["un", "Unidade"],
         ["kg", "Quilograma (kg)"],
@@ -24,6 +25,9 @@ window.TelaProdutos = (() => {
 
     let root;
     let products = [];
+    let currentPage = 1;
+    let sortColumn;
+    let sortDirection = "asc";
     let listObjectUrls = [];
     let previewObjectUrl;
 
@@ -31,6 +35,10 @@ window.TelaProdutos = (() => {
         const element = document.createElement("span");
         element.textContent = String(value ?? "");
         return element.innerHTML;
+    }
+
+    function formatarQuantidadeEstoque(value) {
+        return new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 3 }).format(Number(value) || 0);
     }
 
     function liberarImagensDaLista() {
@@ -207,7 +215,33 @@ window.TelaProdutos = (() => {
             return;
         }
 
-        const rows = products.map((product) => {
+        const sortedProducts = products.slice();
+        if (Number.isInteger(sortColumn)) {
+            const valorProduto = (product) => {
+                if (sortColumn === 0) return `${product.name} ${product.code}`;
+                if (sortColumn === 1) return product.category;
+                if (sortColumn === 2) return product.variations.filter((variation) => variation.active !== false).length;
+                if (sortColumn === 3) return product.variations
+                    .filter((variation) => variation.active !== false)
+                    .reduce((total, variation) => total + Number(variation.stock || 0), 0);
+                if (sortColumn === 4) return product.active ? "Ativo" : "Inativo";
+                return "";
+            };
+            sortedProducts.sort((a, b) => {
+                const valorA = valorProduto(a);
+                const valorB = valorProduto(b);
+                const comparacao = typeof valorA === "number" && typeof valorB === "number"
+                    ? valorA - valorB
+                    : String(valorA).localeCompare(String(valorB), "pt-BR", { numeric: true, sensitivity: "base" });
+                return (sortDirection === "desc" ? -comparacao : comparacao);
+            });
+        }
+
+        const pageCount = Math.max(1, Math.ceil(sortedProducts.length / pageSize));
+        currentPage = Math.min(currentPage, pageCount);
+        const start = (currentPage - 1) * pageSize;
+        const visibleProducts = sortedProducts.slice(start, start + pageSize);
+        const rows = visibleProducts.map((product) => {
             let image = '<span class="imagem-produto-reserva" aria-hidden="true">◇</span>';
             if (product.image instanceof Blob) {
                 const imageUrl = URL.createObjectURL(product.image);
@@ -224,6 +258,9 @@ window.TelaProdutos = (() => {
             const statusText = product.active ? "Ativo" : "Inativo";
             const actionLabel = product.active ? "Desativar" : "Ativar";
             const escapedName = escaparHTML(product.name);
+            const stockTotal = activeVariations.reduce((total, variation) => total + Number(variation.stock || 0), 0);
+            const stockClass = stockTotal > 0 ? "status-estoque-produto-completo" : "status-estoque-produto-vazio";
+            const stockText = stockTotal > 0 ? "Em estoque" : "Sem estoque";
 
             return `
                 <tr>
@@ -243,6 +280,7 @@ window.TelaProdutos = (() => {
                             tabindex="0"
                         >${variationCount} ${variationCount === 1 ? "variação" : "variações"}</span>
                     </td>
+                    <td><span class="status-estoque-produto ${stockClass}">${stockText} · ${formatarQuantidadeEstoque(stockTotal)}</span></td>
                     <td><span class="status-produto ${statusClass}">${statusText}</span></td>
                     <td class="acoes-produto">
                         <button class="acao-textual" type="button" data-action="edit-product" data-id="${escaparHTML(product.id)}">Editar</button>
@@ -256,16 +294,33 @@ window.TelaProdutos = (() => {
             <div class="area-tabela-produtos">
                 <table class="tabela-produtos">
                     <thead>
-                        <tr><th>Produto</th><th>Categoria</th><th>Variações</th><th>Status</th><th><span class="visualmente-oculto">Ações</span></th></tr>
+                        <tr>${window.InteracaoTabelas.criarCabecalhos(
+                            ["Produto", "Categoria", "Variações", "Estoque", "Status", "Ações"],
+                            "products",
+                            sortColumn,
+                            sortDirection,
+                            [5]
+                        )}</tr>
                     </thead>
                     <tbody>${rows}</tbody>
                 </table>
             </div>
             <p class="contagem-produtos">${products.length} ${products.length === 1 ? "produto encontrado" : "produtos encontrados"}</p>
+            ${pageCount > 1 ? `
+                <nav class="paginacao-lista" aria-label="Paginação dos produtos">
+                    <span>Mostrando ${start + 1}–${Math.min(start + pageSize, products.length)} de ${products.length} produtos</span>
+                    <div>
+                        <button class="botao-secundario" type="button" data-product-page="-1" ${currentPage <= 1 ? "disabled" : ""}>Anterior</button>
+                        <span>Página ${currentPage} de ${pageCount}</span>
+                        <button class="botao-secundario" type="button" data-product-page="1" ${currentPage >= pageCount ? "disabled" : ""}>Próxima</button>
+                    </div>
+                </nav>
+            ` : ""}
         `;
     }
 
     async function atualizarProdutos() {
+        currentPage = 1;
         const search = root.querySelector("#product-search").value;
         const status = root.querySelector("#status-produto").value;
 
@@ -459,6 +514,23 @@ window.TelaProdutos = (() => {
     }
 
     async function executarAcao(event) {
+        const pageButton = event.target.closest("[data-product-page]");
+        if (pageButton && !pageButton.disabled) {
+            currentPage += Number(pageButton.dataset.productPage);
+            exibirListaProdutos();
+            return;
+        }
+
+        const sortButton = event.target.closest("[data-table-sort='products']");
+        if (sortButton) {
+            const column = Number(sortButton.dataset.sortColumn);
+            sortDirection = sortColumn === column && sortDirection === "asc" ? "desc" : "asc";
+            sortColumn = column;
+            currentPage = 1;
+            exibirListaProdutos();
+            return;
+        }
+
         const button = event.target.closest("[data-action]");
         if (!button || !root.contains(button)) {
             return;
@@ -626,6 +698,9 @@ window.TelaProdutos = (() => {
             previewObjectUrl = undefined;
         }
         root = undefined;
+        currentPage = 1;
+        sortColumn = undefined;
+        sortDirection = "asc";
     }
 
     return { montar, desmontar };

@@ -213,7 +213,7 @@ window.TelaOperacoes = (() => {
                     <h2>Registrar compra</h2>
                     <form id="form-compra" class="formulario-operacao">
                         <label class="campo-formulario"><span>Fornecedor</span><select name="supplierId">${dados.suppliers.map((fornecedor) => `<option value="${escapar(fornecedor.id)}">${escapar(fornecedor.name)}</option>`).join("")}<option value="">Fornecedor avulso</option></select></label>
-                        <label class="campo-formulario"><span>Nome do fornecedor avulso</span><input name="supplier" maxlength="120"></label>
+                        <label class="campo-formulario" id="campo-fornecedor-avulso" hidden><span>Nome do fornecedor avulso</span><input name="supplier" maxlength="120"></label>
                         <label class="campo-formulario"><span>Descrição do item *</span><input name="description" maxlength="160" required></label>
                         <label class="campo-formulario"><span>Quantidade *</span><input name="quantity" type="number" min="0.001" step="any" value="1" required></label>
                         <label class="campo-formulario"><span>Custo unitário *</span><input name="unitCost" type="number" min="0" step="0.01" required></label>
@@ -393,7 +393,15 @@ window.TelaOperacoes = (() => {
         });
 
         const formCompra = raiz.querySelector("#form-compra");
-        if (formCompra) formCompra.addEventListener("submit", async (evento) => {
+        if (formCompra) {
+            const campoAvulsoInicial = raiz.querySelector("#campo-fornecedor-avulso");
+            if (campoAvulsoInicial) campoAvulsoInicial.hidden = formCompra.elements.supplierId.value !== "";
+            formCompra.addEventListener("change", (evento) => {
+                if (evento.target.name !== "supplierId") return;
+                const campoAvulso = raiz.querySelector("#campo-fornecedor-avulso");
+                if (campoAvulso) campoAvulso.hidden = evento.target.value !== "";
+            });
+            formCompra.addEventListener("submit", async (evento) => {
             evento.preventDefault();
             const campos = Object.fromEntries(new FormData(formCompra));
             try {
@@ -409,7 +417,8 @@ window.TelaOperacoes = (() => {
                 await carregar();
                 renderizarAba();
             } catch (erro) { mensagem(erro.message, "erro"); }
-        });
+            });
+        }
 
         const formFornecedor = raiz.querySelector("#form-fornecedor");
         if (formFornecedor) formFornecedor.addEventListener("submit", async (evento) => {
